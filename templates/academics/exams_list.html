@@ -1,0 +1,265 @@
+{% extends "base/base.html" %}
+{% block title %}Exams{% endblock %}
+{% block page_title %}Exams & Results{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Exams &amp; Results</h2>
+    <p>Manage examinations, enter results and view class performance</p>
+  </div>
+  <div style="display:flex;gap:10px;">
+    <a href="{% url 'reports:bulk_generate' %}" class="btn-outline">
+      <i class="fas fa-file-pdf"></i> Bulk Reports
+    </a>
+    <button class="btn-primary" onclick="document.getElementById('createExamModal').style.display='flex'">
+      <i class="fas fa-plus"></i> Create Exam
+    </button>
+  </div>
+</div>
+
+<!-- EXAM STATS -->
+<div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px;">
+  <div class="stat-card blue fade-in">
+    <div class="stat-header"><div class="stat-icon blue"><i class="fas fa-file-alt"></i></div></div>
+    <div class="stat-value">{{ exams|length }}</div>
+    <div class="stat-label">Total Exams</div>
+  </div>
+  <div class="stat-card green fade-in">
+    <div class="stat-header"><div class="stat-icon green"><i class="fas fa-check-circle"></i></div></div>
+    <div class="stat-value">{% for e in exams %}{% if e.is_published %}1{% endif %}{% endfor %}</div>
+    <div class="stat-label">Published</div>
+  </div>
+  <div class="stat-card gold fade-in">
+    <div class="stat-header"><div class="stat-icon gold"><i class="fas fa-edit"></i></div></div>
+    <div class="stat-value">{% for e in exams %}{% if not e.is_published %}1{% endif %}{% endfor %}</div>
+    <div class="stat-label">Draft / Ongoing</div>
+  </div>
+  <div class="stat-card red fade-in">
+    <div class="stat-header"><div class="stat-icon red"><i class="fas fa-users"></i></div></div>
+    <div class="stat-value">—</div>
+    <div class="stat-label">Total Results Entered</div>
+  </div>
+</div>
+
+<!-- FILTER BAR -->
+<div class="chart-card" style="padding:12px 16px;margin-bottom:16px;">
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+    <div class="search-box" style="flex:1;min-width:180px;">
+      <i class="fas fa-search"></i>
+      <input type="text" id="examSearch" placeholder="Search exams..." onkeyup="filterExams(this.value)">
+    </div>
+    <select id="typeFilter" class="form-select" style="width:160px;" onchange="filterExams(document.getElementById('examSearch').value)">
+      <option value="">All Types</option>
+      <option value="ca">Continuous Assessment</option>
+      <option value="midterm">Mid-Term</option>
+      <option value="endterm">End of Term</option>
+      <option value="mock">Mock / Pre-UNEB</option>
+    </select>
+    <select id="statusFilter" class="form-select" style="width:130px;" onchange="filterExams(document.getElementById('examSearch').value)">
+      <option value="">All Status</option>
+      <option value="published">Published</option>
+      <option value="draft">Draft</option>
+    </select>
+  </div>
+</div>
+
+<!-- EXAMS TABLE -->
+<div class="chart-card">
+  <div class="table-wrap">
+    <table class="data-table" id="examsTable">
+      <thead>
+        <tr>
+          <th>Exam Name</th>
+          <th>Type</th>
+          <th>Term</th>
+          <th>Date Range</th>
+          <th>Max Marks</th>
+          <th>Weight</th>
+          <th>Classes</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for exam in exams %}
+        <tr class="exam-row"
+            data-name="{{ exam.name|lower }}"
+            data-type="{{ exam.exam_type }}"
+            data-status="{% if exam.is_published %}published{% else %}draft{% endif %}">
+          <td>
+            <div>
+              <strong style="font-size:13px;">{{ exam.name }}</strong>
+              {% if exam.start_date and exam.end_date %}
+              <br><span style="font-size:11px;color:var(--text-muted);">{{ exam.start_date|date:"d M" }} – {{ exam.end_date|date:"d M Y" }}</span>
+              {% endif %}
+            </div>
+          </td>
+          <td>
+            <span class="badge
+              {% if exam.exam_type == 'ca' %}badge-primary
+              {% elif exam.exam_type == 'midterm' %}badge-warning
+              {% elif exam.exam_type == 'endterm' %}badge-success
+              {% else %}badge-danger{% endif %}">
+              {{ exam.get_exam_type_display }}
+            </span>
+          </td>
+          <td style="font-size:12.5px;">{{ exam.term }}</td>
+          <td style="font-size:12px;color:var(--text-muted);">
+            {% if exam.start_date %}{{ exam.start_date|date:"d M Y" }}{% else %}&mdash;{% endif %}
+          </td>
+          <td style="text-align:center;font-weight:700;">{{ exam.max_marks }}</td>
+          <td style="text-align:center;font-size:12.5px;">{{ exam.weight_percentage }}%</td>
+          <td>
+            {% if exam.class_levels.all %}
+            <div style="display:flex;flex-wrap:wrap;gap:3px;">
+              {% for level in exam.class_levels.all|slice:":4" %}
+              <span class="badge badge-primary" style="font-size:10px;">{{ level.name }}</span>
+              {% endfor %}
+              {% if exam.class_levels.count > 4 %}
+              <span class="badge badge-warning" style="font-size:10px;">+{{ exam.class_levels.count|add:"-4" }}</span>
+              {% endif %}
+            </div>
+            {% else %}
+            <span style="font-size:12px;color:var(--text-muted);">All classes</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if exam.is_published %}
+            <span class="badge badge-success"><i class="fas fa-check"></i> Published</span>
+            {% else %}
+            <span class="badge badge-warning"><i class="fas fa-clock"></i> Draft</span>
+            {% endif %}
+          </td>
+          <td style="white-space:nowrap;">
+            <a href="{% url 'academics:enter_results' exam.pk %}"
+               class="btn-primary" style="padding:5px 10px;font-size:11px;" title="Enter Results">
+              <i class="fas fa-edit"></i> Results
+            </a>
+            <a href="{% url 'academics:results_view' exam.pk %}"
+               class="btn-outline" style="padding:5px 10px;font-size:11px;" title="View Class Results">
+              <i class="fas fa-eye"></i>
+            </a>
+            <a href="{% url 'reports:bulk_generate' %}"
+               class="btn-outline" style="padding:5px 10px;font-size:11px;" title="Bulk Generate Reports">
+              <i class="fas fa-file-pdf"></i>
+            </a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="9" style="text-align:center;padding:60px;color:var(--text-muted);">
+            <i class="fas fa-file-alt" style="font-size:48px;display:block;margin-bottom:16px;opacity:0.3;"></i>
+            <h3 style="font-size:16px;font-weight:700;margin-bottom:8px;">No exams created yet</h3>
+            <p style="margin-bottom:16px;">Create your first exam to start entering results.</p>
+            <button class="btn-primary" onclick="document.getElementById('createExamModal').style.display='flex'">
+              <i class="fas fa-plus"></i> Create First Exam
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- CREATE EXAM MODAL -->
+<div id="createExamModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:500;
+  align-items:center;justify-content:center;padding:20px;" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:var(--bg-card);border-radius:20px;padding:32px;width:100%;max-width:560px;box-shadow:var(--shadow-md);max-height:90vh;overflow-y:auto;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+      <div>
+        <h3 style="font-size:18px;font-weight:700;">Create New Exam</h3>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:2px;">Define the exam and assign it to class levels</p>
+      </div>
+      <button onclick="document.getElementById('createExamModal').style.display='none'"
+              style="background:none;border:none;cursor:pointer;font-size:22px;color:var(--text-muted);">&times;</button>
+    </div>
+    <form method="post" action="{% url 'academics:exams_list' %}" class="ajax-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create_exam">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Exam Name *</label>
+          <input type="text" name="name" class="form-control" required placeholder="e.g. End of Term 2 Exams">
+        </div>
+        <div class="form-group">
+          <label>Exam Type *</label>
+          <select name="exam_type" class="form-select" required>
+            <option value="">— Select —</option>
+            <option value="ca">Continuous Assessment (CA)</option>
+            <option value="midterm">Mid-Term Exam</option>
+            <option value="endterm">End of Term Exam</option>
+            <option value="mock">Mock / Pre-UNEB</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Term *</label>
+        <select name="term" class="form-select" required>
+          <option value="">— Select Term —</option>
+          {% for term in terms %}
+          <option value="{{ term.pk }}">{{ term }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Class Levels</label>
+        <select name="class_levels" class="form-select" multiple size="5">
+          {% for level in class_levels %}
+          <option value="{{ level.pk }}">{{ level.name }} ({{ level.get_level_type_display }})</option>
+          {% endfor %}
+        </select>
+        <p style="font-size:11px;color:var(--text-muted);margin-top:3px;">Hold Ctrl/Cmd to select multiple. Leave blank for all classes.</p>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Maximum Marks *</label>
+          <input type="number" name="max_marks" class="form-control" value="100" min="1" max="500" required>
+        </div>
+        <div class="form-group">
+          <label>Weight (%)</label>
+          <input type="number" name="weight_percentage" class="form-control" value="100" min="1" max="100" step="0.5">
+          <p style="font-size:11px;color:var(--text-muted);margin-top:3px;">Contribution to term grade</p>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Start Date</label>
+          <input type="date" name="start_date" class="form-control">
+        </div>
+        <div class="form-group">
+          <label>End Date</label>
+          <input type="date" name="end_date" class="form-control">
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:20px;">
+        <button type="submit" class="btn-primary" style="flex:1;justify-content:center;">
+          <i class="fas fa-plus"></i> Create Exam
+        </button>
+        <button type="button" class="btn-outline"
+                onclick="document.getElementById('createExamModal').style.display='none'">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function filterExams(query) {
+  const q = query.toLowerCase().trim();
+  const type = document.getElementById('typeFilter').value;
+  const status = document.getElementById('statusFilter').value;
+  document.querySelectorAll('.exam-row').forEach(row => {
+    const name = row.dataset.name || '';
+    const rowType = row.dataset.type || '';
+    const rowStatus = row.dataset.status || '';
+    const matchQ = !q || name.includes(q);
+    const matchType = !type || rowType === type;
+    const matchStatus = !status || rowStatus === status;
+    row.style.display = (matchQ && matchType && matchStatus) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

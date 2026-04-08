@@ -1,0 +1,433 @@
+{% extends "base/base.html" %}
+{% load dict_extras %}
+{% block title %}Timetable{% endblock %}
+{% block page_title %}Timetable{% endblock %}
+
+{% block extra_css %}
+<style>
+.tt-wrap { overflow-x: auto; }
+.tt-grid {
+  display: grid;
+  grid-template-columns: 90px repeat(5, 1fr);
+  gap: 5px;
+  min-width: 720px;
+}
+.tt-col-header {
+  background: var(--primary);
+  color: #fff;
+  padding: 10px 8px;
+  border-radius: 8px;
+  font-weight: 700;
+  text-align: center;
+  font-size: 12.5px;
+}
+.tt-col-header.today-col {
+  background: linear-gradient(135deg, var(--gold), #f97316);
+}
+.tt-period-label {
+  background: var(--hover);
+  border-radius: 8px;
+  padding: 8px 6px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 11px;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  grid-column: 1;
+}
+.tt-period-label .period-num { font-size: 13px; font-weight: 800; color: var(--text); }
+.tt-period-label .period-time { font-size: 10px; font-weight: 400; }
+.tt-cell {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-height: 76px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transition: var(--transition);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.tt-cell::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 4px;
+  border-radius: 8px 0 0 8px;
+  background: var(--cell-accent, transparent);
+}
+.tt-cell:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.tt-cell.has-lesson { border-left: 4px solid var(--cell-accent, var(--primary)); }
+.tt-cell.empty {
+  background: var(--hover);
+  border-style: dashed;
+  opacity: 0.6;
+  cursor: default;
+}
+.tt-cell.empty:hover { transform: none; box-shadow: none; opacity: 0.8; }
+.tt-cell .lesson-subject { font-size: 13px; font-weight: 700; line-height: 1.3; margin-bottom: 3px; }
+.tt-cell .lesson-teacher { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 4px; }
+.tt-cell .lesson-room { font-size: 10.5px; color: var(--text-muted); display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+.tt-break-row {
+  grid-column: 1 / -1;
+  padding: 7px 16px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+.tt-break-row.lunch {
+  background: linear-gradient(90deg, rgba(245,158,11,0.1), rgba(245,158,11,0.02));
+  border: 1px solid rgba(245,158,11,0.25);
+  color: var(--gold);
+}
+.tt-break-row.short {
+  background: linear-gradient(90deg, rgba(30,58,138,0.07), transparent);
+  border: 1px solid rgba(30,58,138,0.15);
+  color: var(--primary);
+}
+.tt-add-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  opacity: 0.5;
+  font-size: 11px;
+  gap: 4px;
+}
+
+/* Subject color palette */
+.sc-0 { --cell-accent: #1E3A8A; background: rgba(30,58,138,0.04); }
+.sc-1 { --cell-accent: #16A34A; background: rgba(22,163,74,0.04); }
+.sc-2 { --cell-accent: #F59E0B; background: rgba(245,158,11,0.05); }
+.sc-3 { --cell-accent: #7c3aed; background: rgba(124,58,237,0.04); }
+.sc-4 { --cell-accent: #DC2626; background: rgba(220,38,38,0.04); }
+.sc-5 { --cell-accent: #0891b2; background: rgba(8,145,178,0.04); }
+.sc-6 { --cell-accent: #f97316; background: rgba(249,115,22,0.04); }
+.sc-7 { --cell-accent: #be185d; background: rgba(190,24,93,0.04); }
+
+/* Day summary strip */
+.day-strip { display: grid; grid-template-columns: repeat(5,1fr); gap: 10px; margin-top: 16px; }
+.day-strip-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+.day-strip-card .day-name { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 8px; }
+.day-strip-card .day-lesson { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 11.5px; }
+.day-strip-card .day-lesson-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+@media (max-width: 900px) {
+  .day-strip { grid-template-columns: repeat(3,1fr); }
+}
+@media print {
+  .sidebar, .topbar, .page-header .btn-primary, .btn-outline { display: none !important; }
+  .main { margin-left: 0 !important; }
+  .content { padding: 0 !important; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Weekly Timetable</h2>
+    <p>
+      {% if stream %}
+        Viewing: <strong>{{ stream.full_name }}</strong>
+        &middot; {{ stream.student_count }} student{{ stream.student_count|pluralize }}
+      {% else %}
+        Select a class/stream to view its timetable
+      {% endif %}
+    </p>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+    <form method="get" style="display:flex;gap:10px;align-items:center;">
+      <select name="stream" class="form-select" onchange="this.form.submit()" style="min-width:180px;">
+        <option value="">— Select Stream —</option>
+        {% for s in streams %}
+        <option value="{{ s.pk }}" {% if stream and stream.pk == s.pk %}selected{% endif %}>{{ s.full_name }}</option>
+        {% endfor %}
+      </select>
+    </form>
+    {% if stream %}
+    <button class="btn-primary" onclick="document.getElementById('addPeriodModal').style.display='flex'">
+      <i class="fas fa-plus"></i> Add Period
+    </button>
+    <button class="btn-outline" onclick="window.print()">
+      <i class="fas fa-print"></i> Print
+    </button>
+    {% endif %}
+  </div>
+</div>
+
+{% if stream %}
+
+<!-- SUBJECT COLOUR LEGEND -->
+{% if subjects %}
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;padding:12px 16px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;">
+  <span style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;align-self:center;margin-right:4px;">Subjects:</span>
+  {% for subject in subjects %}
+  <div style="display:flex;align-items:center;gap:5px;font-size:12px;">
+    <div style="width:10px;height:10px;border-radius:3px;flex-shrink:0;
+      background:{% cycle '#1E3A8A' '#16A34A' '#F59E0B' '#7c3aed' '#DC2626' '#0891b2' '#f97316' '#be185d' %};"></div>
+    {{ subject.name }}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- TIMETABLE GRID -->
+<div class="chart-card" style="padding:16px;">
+  <div class="tt-wrap">
+    <div class="tt-grid">
+
+      <!-- Column headers -->
+      <div style="background:transparent;"></div>
+      {% for day in days %}
+      <div class="tt-col-header {{ day|lower }}-col" id="col_{{ forloop.counter0 }}">
+        {{ day }}
+      </div>
+      {% endfor %}
+
+      <!-- Rows: periods with breaks between -->
+      {% for period_num in "12345678"|make_list %}
+
+      {% comment %}Short break after P2{% endcomment %}
+      {% if period_num == "3" %}
+      <div class="tt-break-row short">
+        <i class="fas fa-mug-hot" style="margin-right:6px;"></i> SHORT BREAK &mdash; 10:30 AM &ndash; 10:45 AM
+      </div>
+      {% endif %}
+
+      {% comment %}Lunch break after P4{% endcomment %}
+      {% if period_num == "5" %}
+      <div class="tt-break-row lunch">
+        <i class="fas fa-utensils" style="margin-right:6px;"></i> LUNCH BREAK &mdash; 1:00 PM &ndash; 2:00 PM
+      </div>
+      {% endif %}
+
+      <!-- Period label -->
+      <div class="tt-period-label">
+        <span class="period-num">P{{ period_num }}</span>
+        <span class="period-time">
+          {% if period_num == "1" %}7:30
+          {% elif period_num == "2" %}8:30
+          {% elif period_num == "3" %}10:45
+          {% elif period_num == "4" %}11:45
+          {% elif period_num == "5" %}2:00
+          {% elif period_num == "6" %}3:00
+          {% elif period_num == "7" %}4:00
+          {% elif period_num == "8" %}5:00
+          {% endif %}
+        </span>
+      </div>
+
+      <!-- Day cells for this period -->
+      {% for day in days %}
+        {% with entry=grid|get_item:day|default:None %}
+        {% with cell=entry|default_if_none:"" %}
+          {% comment %}
+            Django's dict lookup via template needs a custom filter.
+            The view passes: grid = { 'Monday': { 1: <Timetable obj>, 2: ... }, ... }
+            We use |get_item filter (or fall back gracefully).
+          {% endcomment %}
+          {# Try to look up grid[day][period_num] #}
+          {% with day_dict=grid|get_item:day %}
+          {% with lesson=day_dict|get_item:period_num %}
+          {% if lesson %}
+          <div class="tt-cell has-lesson sc-{{ forloop.counter0|add:"0"|add:period_num|divisibleby:8 }}"
+               style="--cell-accent:{% cycle '#1E3A8A' '#16A34A' '#F59E0B' '#7c3aed' '#DC2626' '#0891b2' '#f97316' '#be185d' %};"
+               title="{{ lesson.subject.name }}{% if lesson.teacher %} — {{ lesson.teacher.full_name }}{% endif %}{% if lesson.room %} — {{ lesson.room }}{% endif %}">
+            <div class="lesson-subject">{{ lesson.subject.name }}</div>
+            {% if lesson.teacher %}
+            <div class="lesson-teacher">
+              <i class="fas fa-user" style="font-size:9px;flex-shrink:0;"></i>
+              {{ lesson.teacher.full_name|truncatechars:18 }}
+            </div>
+            {% endif %}
+            {% if lesson.room %}
+            <div class="lesson-room">
+              <i class="fas fa-door-open" style="font-size:9px;flex-shrink:0;"></i>
+              {{ lesson.room }}
+            </div>
+            {% endif %}
+          </div>
+          {% else %}
+          <div class="tt-cell empty"
+               onclick="openAddPeriod('{{ day }}','{{ period_num }}')"
+               title="Click to add lesson">
+            <div class="tt-add-btn">
+              <i class="fas fa-plus"></i> Add
+            </div>
+          </div>
+          {% endif %}
+          {% endwith %}
+          {% endwith %}
+        {% endwith %}
+        {% endwith %}
+      {% endfor %}
+
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- DAY SUMMARY STRIP -->
+<div class="day-strip">
+  {% for day in days %}
+  <div class="day-strip-card">
+    <div class="day-name">{{ day|slice:":3" }}</div>
+    {% with day_dict=grid|get_item:day %}
+    {% if day_dict %}
+      {% for pnum, lesson in day_dict.items %}
+      {% if lesson %}
+      <div class="day-lesson">
+        <div class="day-lesson-dot" style="background:{% cycle '#1E3A8A' '#16A34A' '#F59E0B' '#7c3aed' '#DC2626' '#0891b2' '#f97316' %};"></div>
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ lesson.subject.name }}</span>
+      </div>
+      {% endif %}
+      {% endfor %}
+    {% else %}
+      <p style="font-size:11px;color:var(--text-muted);font-style:italic;">No lessons</p>
+    {% endif %}
+    {% endwith %}
+  </div>
+  {% endfor %}
+</div>
+
+<!-- ADD PERIOD MODAL -->
+<div id="addPeriodModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:500;
+  align-items:center;justify-content:center;padding:20px;" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:var(--bg-card);border-radius:20px;padding:32px;width:100%;max-width:500px;box-shadow:var(--shadow-md);">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+      <div>
+        <h3 style="font-size:18px;font-weight:700;">Add Timetable Period</h3>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:2px;">{{ stream.full_name }}</p>
+      </div>
+      <button onclick="document.getElementById('addPeriodModal').style.display='none'"
+              style="background:none;border:none;cursor:pointer;font-size:22px;color:var(--text-muted);">&times;</button>
+    </div>
+    <form method="post" action="{% url 'academics:timetable' %}?stream={{ stream.pk }}" class="ajax-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_period">
+      <input type="hidden" name="stream_id" value="{{ stream.pk }}">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Day *</label>
+          <select name="day" id="modalDay" class="form-select" required>
+            {% for day in days %}
+            <option value="{{ forloop.counter0 }}">{{ day }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Period Number *</label>
+          <select name="period_number" id="modalPeriod" class="form-select" required>
+            {% for n in "12345678"|make_list %}
+            <option value="{{ n }}">Period {{ n }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Start Time</label>
+          <input type="time" name="start_time" class="form-control" value="07:30">
+        </div>
+        <div class="form-group">
+          <label>End Time</label>
+          <input type="time" name="end_time" class="form-control" value="08:30">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Subject *</label>
+        <select name="subject" class="form-select" required>
+          <option value="">— Select Subject —</option>
+          {% for subject in subjects %}
+          <option value="{{ subject.pk }}">{{ subject.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Teacher</label>
+          <select name="teacher" class="form-select">
+            <option value="">— Assign later —</option>
+            {% for teacher in stream.teachers.all %}
+            <option value="{{ teacher.pk }}">{{ teacher.full_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Room / Venue</label>
+          <input type="text" name="room" class="form-control" placeholder="e.g. Lab 1, Block A Rm 3">
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:20px;">
+        <button type="submit" class="btn-primary" style="flex:1;justify-content:center;">
+          <i class="fas fa-save"></i> Save Entry
+        </button>
+        <button type="button" class="btn-outline"
+                onclick="document.getElementById('addPeriodModal').style.display='none'">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% else %}
+<!-- NO STREAM SELECTED -->
+<div class="chart-card" style="text-align:center;padding:80px 40px;">
+  <i class="fas fa-calendar-week" style="font-size:64px;color:var(--text-muted);margin-bottom:20px;display:block;opacity:0.25;"></i>
+  <h3 style="font-size:20px;font-weight:700;margin-bottom:8px;">Select a Class to View Timetable</h3>
+  <p style="color:var(--text-muted);max-width:360px;margin:0 auto 24px;line-height:1.6;">
+    Choose a class stream from the dropdown above to view and manage its weekly lesson timetable.
+  </p>
+  <form method="get" style="display:inline-flex;gap:10px;align-items:center;">
+    <select name="stream" class="form-select" style="min-width:220px;">
+      <option value="">— Choose Stream —</option>
+      {% for s in streams %}
+      <option value="{{ s.pk }}">{{ s.full_name }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn-primary"><i class="fas fa-arrow-right"></i> View</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Highlight today's column
+const dayNames = ['Monday','Tuesday','Wednesday','Thursday','Friday'];
+const todayIdx = new Date().getDay() - 1; // 0=Mon
+if (todayIdx >= 0 && todayIdx <= 4) {
+  document.querySelectorAll('.tt-col-header').forEach((el, i) => {
+    if (i === todayIdx) {
+      el.style.background = 'linear-gradient(135deg, var(--gold), #f97316)';
+    }
+  });
+}
+
+// Pre-fill add period modal from empty cell click
+function openAddPeriod(day, period) {
+  const modal = document.getElementById('addPeriodModal');
+  if (!modal) return;
+  // Set day
+  const daySelect = document.getElementById('modalDay');
+  const dayNames = ['Monday','Tuesday','Wednesday','Thursday','Friday'];
+  for (let i = 0; i < daySelect.options.length; i++) {
+    if (daySelect.options[i].text === day) { daySelect.selectedIndex = i; break; }
+  }
+  // Set period
+  const periodSelect = document.getElementById('modalPeriod');
+  for (let i = 0; i < periodSelect.options.length; i++) {
+    if (periodSelect.options[i].value === String(period)) { periodSelect.selectedIndex = i; break; }
+  }
+  modal.style.display = 'flex';
+}
+</script>
+{% endblock %}

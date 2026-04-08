@@ -1,0 +1,15 @@
+"""ASGI config for EduPrime SMS - supports HTTP and WebSockets"""
+import os
+from django.core.asgi import get_asgi_application
+from channels.routing import ProtocolTypeRouter, URLRouter
+from channels.auth import AuthMiddlewareStack
+import apps.messaging.routing
+
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'eduprime_sms.settings')
+
+application = ProtocolTypeRouter({
+    'http': get_asgi_application(),
+    'websocket': AuthMiddlewareStack(
+        URLRouter(apps.messaging.routing.websocket_urlpatterns)
+    ),
+})

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" id="htmlRoot">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}Dashboard{% endblock %} | EduPrime SMS</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Fraunces:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/main.css">
+{% block extra_css %}{% endblock %}
+</head>
+<body>
+{% if request.user.is_authenticated %}
+  {% include "base/sidebar.html" %}
+  <div class="main">
+    {% include "base/topbar.html" %}
+    <div class="content">
+      {% include "base/messages.html" %}
+      {% block content %}{% endblock %}
+    </div>
+    {% include "base/footer.html" %}
+  </div>
+{% else %}
+  {% block auth_content %}{% endblock %}
+{% endif %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="/static/js/main.js"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

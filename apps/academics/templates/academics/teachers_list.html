@@ -1,0 +1,357 @@
+{% extends "base/base.html" %}
+{% block title %}Teachers{% endblock %}
+{% block page_title %}Teachers{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Teachers <span class="badge badge-primary">{{ total }}</span></h2>
+    <p>Manage teaching staff and subject allocations</p>
+  </div>
+  <div style="display:flex;gap:10px;">
+    <button class="btn-outline" onclick="document.getElementById('addTeacherModal').style.display='flex'">
+      <i class="fas fa-plus"></i> Add Teacher
+    </button>
+  </div>
+</div>
+
+<!-- STATS ROW -->
+<div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:24px;">
+  <div class="stat-card blue fade-in">
+    <div class="stat-header"><div class="stat-icon blue"><i class="fas fa-chalkboard-teacher"></i></div></div>
+    <div class="stat-value">{{ total }}</div>
+    <div class="stat-label">Total Teachers</div>
+  </div>
+  <div class="stat-card green fade-in">
+    <div class="stat-header"><div class="stat-icon green"><i class="fas fa-check-circle"></i></div></div>
+    <div class="stat-value">{{ teachers|length }}</div>
+    <div class="stat-label">Active</div>
+  </div>
+  <div class="stat-card gold fade-in">
+    <div class="stat-header"><div class="stat-icon gold"><i class="fas fa-crown"></i></div></div>
+    <div class="stat-value">
+      {% with headcount=0 %}
+        {% for t in teachers %}{% if t.is_headteacher %}{% with headcount=headcount|add:1 %}{% endwith %}{% endif %}{% endfor %}
+        {% for t in teachers %}{% if t.is_headteacher %}1{% endif %}{% endfor %}
+      {% endwith %}
+    </div>
+    <div class="stat-label">Headteacher</div>
+  </div>
+  <div class="stat-card red fade-in">
+    <div class="stat-header"><div class="stat-icon red"><i class="fas fa-book"></i></div></div>
+    <div class="stat-value">
+      {% with subcount=0 %}
+        {% for t in teachers %}{% for s in t.subjects.all %}{% with subcount=subcount|add:1 %}{% endwith %}{% endfor %}{% endfor %}
+        {{ teachers.count }}
+      {% endwith %}
+    </div>
+    <div class="stat-label">Subjects Covered</div>
+  </div>
+</div>
+
+<!-- SEARCH BAR -->
+<div class="chart-card" style="padding:14px 20px;margin-bottom:16px;">
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+    <div class="search-box" style="flex:1;min-width:200px;">
+      <i class="fas fa-search"></i>
+      <input type="text" id="teacherSearch" placeholder="Search by name, employee ID or email..." onkeyup="filterTeachers(this.value)">
+    </div>
+    <select id="roleFilter" class="form-select" style="width:160px;" onchange="filterTeachers(document.getElementById('teacherSearch').value)">
+      <option value="">All Roles</option>
+      <option value="head">Headteacher</option>
+      <option value="deputy">Deputy</option>
+      <option value="teacher">Class Teacher</option>
+    </select>
+    <div style="display:flex;gap:6px;">
+      <button class="chip active" id="viewCards" onclick="switchView('cards')"><i class="fas fa-th-large"></i> Cards</button>
+      <button class="chip" id="viewTable" onclick="switchView('table')"><i class="fas fa-list"></i> Table</button>
+    </div>
+  </div>
+</div>
+
+<!-- CARD VIEW -->
+<div id="cardsView" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-bottom:20px;">
+  {% for teacher in teachers %}
+  <div class="chart-card teacher-card fade-in" data-name="{{ teacher.full_name|lower }}" data-eid="{{ teacher.employee_id|lower }}" data-email="{{ teacher.user.email|lower }}" data-role="{% if teacher.is_headteacher %}head{% elif teacher.is_deputy %}deputy{% else %}teacher{% endif %}" style="padding:0;overflow:hidden;">
+    <!-- Top accent bar -->
+    <div style="height:5px;background:{% if teacher.is_headteacher %}linear-gradient(90deg,#F59E0B,#f97316){% elif teacher.is_deputy %}linear-gradient(90deg,var(--primary),var(--primary-light)){% else %}linear-gradient(90deg,var(--green),var(--green-light)){% endif %};"></div>
+    <div style="padding:20px;">
+      <!-- Avatar + name -->
+      <div style="display:flex;align-items:flex-start;gap:14px;margin-bottom:14px;">
+        <div style="width:52px;height:52px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;font-weight:700;
+          background:{% if teacher.is_headteacher %}linear-gradient(135deg,#F59E0B,#f97316){% elif teacher.is_deputy %}linear-gradient(135deg,var(--primary),var(--primary-light)){% elif forloop.counter0|divisibleby:3 %}linear-gradient(135deg,#7c3aed,#9333ea){% elif forloop.counter0|divisibleby:2 %}linear-gradient(135deg,var(--green),var(--green-light)){% else %}linear-gradient(135deg,#0891b2,#06b6d4){% endif %};">
+          {{ teacher.user.first_name|slice:":1" }}{{ teacher.user.last_name|slice:":1" }}
+        </div>
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <h3 style="font-size:15px;font-weight:700;">{{ teacher.full_name }}</h3>
+            {% if teacher.is_headteacher %}
+              <span class="badge badge-warning" style="font-size:9px;white-space:nowrap;"><i class="fas fa-crown"></i> HEAD</span>
+            {% elif teacher.is_deputy %}
+              <span class="badge badge-primary" style="font-size:9px;">DEPUTY</span>
+            {% endif %}
+          </div>
+          <p style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">
+            <i class="fas fa-id-badge" style="width:12px;"></i> {{ teacher.employee_id }}
+          </p>
+          {% if teacher.tsc_number %}
+          <p style="font-size:11px;color:var(--text-muted);">
+            <i class="fas fa-certificate" style="width:12px;"></i> TSC: {{ teacher.tsc_number }}
+          </p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Contact info -->
+      <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:12px;font-size:12px;">
+        <div style="display:flex;align-items:center;gap:8px;color:var(--text-muted);">
+          <i class="fas fa-envelope" style="width:14px;color:var(--primary);flex-shrink:0;"></i>
+          <a href="mailto:{{ teacher.user.email }}" style="color:var(--text-muted);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ teacher.user.email }}</a>
+        </div>
+        {% if teacher.user.phone %}
+        <div style="display:flex;align-items:center;gap:8px;color:var(--text-muted);">
+          <i class="fas fa-phone" style="width:14px;color:var(--green);flex-shrink:0;"></i>
+          <a href="tel:{{ teacher.user.phone }}" style="color:var(--text-muted);text-decoration:none;">{{ teacher.user.phone }}</a>
+        </div>
+        {% endif %}
+        {% if teacher.qualification %}
+        <div style="display:flex;align-items:center;gap:8px;color:var(--text-muted);">
+          <i class="fas fa-graduation-cap" style="width:14px;color:var(--gold);flex-shrink:0;"></i>
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ teacher.qualification }}</span>
+        </div>
+        {% endif %}
+        {% if teacher.specialization %}
+        <div style="display:flex;align-items:center;gap:8px;color:var(--text-muted);">
+          <i class="fas fa-star" style="width:14px;color:var(--gold);flex-shrink:0;"></i>
+          <span>{{ teacher.specialization }}</span>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Subjects -->
+      {% if teacher.subjects.all %}
+      <div style="margin-bottom:12px;">
+        <p style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Subjects</p>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;">
+          {% for subject in teacher.subjects.all %}
+          <span class="badge badge-primary" style="font-size:10px;">{{ subject.name }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      {% else %}
+      <div style="padding:8px;background:rgba(245,158,11,0.07);border:1px solid rgba(245,158,11,0.2);border-radius:8px;margin-bottom:12px;">
+        <span style="font-size:11.5px;color:var(--gold);"><i class="fas fa-exclamation-circle" style="margin-right:4px;"></i>No subjects assigned yet</span>
+      </div>
+      {% endif %}
+
+      <!-- Classes taught -->
+      {% if teacher.streams.all %}
+      <div style="margin-bottom:12px;">
+        <p style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Classes</p>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;">
+          {% for stream in teacher.streams.all|slice:":4" %}
+          <span class="badge" style="background:var(--hover);color:var(--text-muted);font-size:10px;">{{ stream.full_name }}</span>
+          {% endfor %}
+          {% if teacher.streams.count > 4 %}
+          <span class="badge badge-warning" style="font-size:10px;">+{{ teacher.streams.count|add:"-4" }} more</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Footer -->
+      <div style="padding-top:10px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:11px;color:var(--text-muted);">
+          <i class="fas fa-calendar-alt" style="margin-right:4px;"></i>Joined {{ teacher.date_joined|date:"M Y" }}
+        </span>
+        <div style="display:flex;gap:6px;">
+          <a href="{% url 'academics:timetable' %}?stream={% for s in teacher.streams.all %}{{ s.pk }}{% if not forloop.last %}&stream={% endif %}{% endfor %}"
+             class="btn-icon" style="width:30px;height:30px;border-radius:8px;" title="View Timetable">
+            <i class="fas fa-calendar-week" style="font-size:12px;"></i>
+          </a>
+          <a href="{% url 'messaging:compose' %}" class="btn-icon" style="width:30px;height:30px;border-radius:8px;" title="Send Message">
+            <i class="fas fa-comment" style="font-size:12px;"></i>
+          </a>
+          <button class="btn-icon" style="width:30px;height:30px;border-radius:8px;" title="Edit Teacher"
+                  onclick="openEditTeacher('{{ teacher.pk }}','{{ teacher.full_name|escapejs }}')">
+            <i class="fas fa-edit" style="font-size:12px;"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div style="grid-column:1/-1;">
+    <div class="chart-card" style="text-align:center;padding:60px;">
+      <i class="fas fa-chalkboard-teacher" style="font-size:56px;color:var(--text-muted);margin-bottom:16px;display:block;opacity:0.3;"></i>
+      <h3 style="font-size:18px;font-weight:700;margin-bottom:8px;">No teachers yet</h3>
+      <p style="color:var(--text-muted);margin-bottom:20px;">Add your teaching staff to get started.</p>
+      <button class="btn-primary" onclick="document.getElementById('addTeacherModal').style.display='flex'">
+        <i class="fas fa-plus"></i> Add First Teacher
+      </button>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- TABLE VIEW (hidden by default) -->
+<div id="tableView" style="display:none;margin-bottom:20px;">
+  <div class="chart-card">
+    <div class="card-header">
+      <div><div class="card-title">All Teachers &mdash; Table View</div></div>
+      <a href="?export=csv" class="btn-outline" style="padding:6px 12px;font-size:12px;"><i class="fas fa-download"></i> Export CSV</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Teacher</th>
+            <th>Employee ID</th>
+            <th>Qualification</th>
+            <th>Subjects</th>
+            <th>Classes</th>
+            <th>Role</th>
+            <th>Joined</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for teacher in teachers %}
+          <tr class="teacher-row" data-name="{{ teacher.full_name|lower }}" data-eid="{{ teacher.employee_id|lower }}" data-role="{% if teacher.is_headteacher %}head{% elif teacher.is_deputy %}deputy{% else %}teacher{% endif %}">
+            <td>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div style="width:36px;height:36px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;font-weight:700;
+                  background:{% if teacher.is_headteacher %}linear-gradient(135deg,#F59E0B,#f97316){% else %}linear-gradient(135deg,var(--primary),var(--primary-light)){% endif %};">
+                  {{ teacher.user.first_name|slice:":1" }}{{ teacher.user.last_name|slice:":1" }}
+                </div>
+                <div>
+                  <strong>{{ teacher.full_name }}</strong>
+                  <br><span style="font-size:11px;color:var(--text-muted);">{{ teacher.user.email }}</span>
+                </div>
+              </div>
+            </td>
+            <td><span class="badge badge-primary" style="font-family:monospace;">{{ teacher.employee_id }}</span></td>
+            <td style="font-size:12.5px;">{{ teacher.qualification|default:"—"|truncatechars:30 }}</td>
+            <td>
+              <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                {% for s in teacher.subjects.all|slice:":3" %}
+                <span class="badge badge-primary" style="font-size:10px;">{{ s.name }}</span>
+                {% endfor %}
+                {% if teacher.subjects.count > 3 %}
+                <span class="badge badge-warning" style="font-size:10px;">+{{ teacher.subjects.count|add:"-3" }}</span>
+                {% endif %}
+                {% if not teacher.subjects.all %}
+                <span style="font-size:12px;color:var(--text-muted);font-style:italic;">None assigned</span>
+                {% endif %}
+              </div>
+            </td>
+            <td style="font-size:12px;color:var(--text-muted);">
+              {{ teacher.streams.count }} class{{ teacher.streams.count|pluralize:"es" }}
+            </td>
+            <td>
+              {% if teacher.is_headteacher %}
+                <span class="badge badge-warning"><i class="fas fa-crown"></i> Headteacher</span>
+              {% elif teacher.is_deputy %}
+                <span class="badge badge-primary">Deputy</span>
+              {% else %}
+                <span class="badge" style="background:var(--hover);color:var(--text-muted);">Teacher</span>
+              {% endif %}
+            </td>
+            <td style="font-size:12px;color:var(--text-muted);">{{ teacher.date_joined|date:"d M Y" }}</td>
+            <td style="white-space:nowrap;">
+              <a href="{% url 'academics:timetable' %}" class="btn-outline" style="padding:5px 10px;font-size:11px;" title="Timetable">
+                <i class="fas fa-calendar-week"></i>
+              </a>
+              <button class="btn-primary" style="padding:5px 10px;font-size:11px;" title="Edit"
+                      onclick="openEditTeacher('{{ teacher.pk }}','{{ teacher.full_name|escapejs }}')">
+                <i class="fas fa-edit"></i>
+              </button>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">No teachers found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ADD TEACHER MODAL -->
+<div id="addTeacherModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:500;align-items:center;justify-content:center;padding:20px;" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:var(--bg-card);border-radius:20px;padding:32px;width:100%;max-width:560px;box-shadow:var(--shadow-md);max-height:90vh;overflow-y:auto;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+      <div>
+        <h3 style="font-size:18px;font-weight:700;">Add New Teacher</h3>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:2px;">A user account will be created automatically</p>
+      </div>
+      <button onclick="document.getElementById('addTeacherModal').style.display='none'" style="background:none;border:none;cursor:pointer;font-size:22px;color:var(--text-muted);">&times;</button>
+    </div>
+    <form method="post" action="{% url 'academics:teachers_list' %}" class="ajax-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_teacher">
+      <div class="form-row">
+        <div class="form-group"><label>First Name *</label><input type="text" name="first_name" class="form-control" required placeholder="e.g. John"></div>
+        <div class="form-group"><label>Last Name *</label><input type="text" name="last_name" class="form-control" required placeholder="e.g. Ssemakula"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Email Address *</label><input type="email" name="email" class="form-control" required placeholder="teacher@school.ac.ug"></div>
+        <div class="form-group"><label>Phone Number</label><input type="text" name="phone" class="form-control" placeholder="+256 700 000000"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Employee ID *</label><input type="text" name="employee_id" class="form-control" required placeholder="EMP-001"></div>
+        <div class="form-group"><label>TSC Number</label><input type="text" name="tsc_number" class="form-control" placeholder="TSC/2024/001"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Qualification</label><input type="text" name="qualification" class="form-control" placeholder="e.g. BSc Mathematics"></div>
+        <div class="form-group"><label>Specialization</label><input type="text" name="specialization" class="form-control" placeholder="e.g. Pure Mathematics"></div>
+      </div>
+      <div class="form-group"><label>Date Joined *</label><input type="date" name="date_joined" class="form-control" required></div>
+      <div style="display:flex;gap:12px;margin-bottom:16px;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;"><input type="checkbox" name="is_headteacher" style="width:16px;height:16px;accent-color:var(--gold);"> Headteacher</label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;"><input type="checkbox" name="is_deputy" style="width:16px;height:16px;accent-color:var(--primary);"> Deputy Headteacher</label>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:8px;">
+        <button type="submit" class="btn-primary" style="flex:1;justify-content:center;"><i class="fas fa-plus"></i> Add Teacher</button>
+        <button type="button" class="btn-outline" onclick="document.getElementById('addTeacherModal').style.display='none'">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function switchView(view) {
+  if (view === 'cards') {
+    document.getElementById('cardsView').style.display = 'grid';
+    document.getElementById('tableView').style.display = 'none';
+    document.getElementById('viewCards').classList.add('active');
+    document.getElementById('viewTable').classList.remove('active');
+  } else {
+    document.getElementById('cardsView').style.display = 'none';
+    document.getElementById('tableView').style.display = 'block';
+    document.getElementById('viewCards').classList.remove('active');
+    document.getElementById('viewTable').classList.add('active');
+  }
+}
+
+function filterTeachers(query) {
+  const q = query.toLowerCase().trim();
+  const role = document.getElementById('roleFilter').value;
+  document.querySelectorAll('.teacher-card, .teacher-row').forEach(el => {
+    const name = el.dataset.name || '';
+    const eid  = el.dataset.eid  || '';
+    const email = el.dataset.email || '';
+    const elRole = el.dataset.role || '';
+    const matchQuery = !q || name.includes(q) || eid.includes(q) || email.includes(q);
+    const matchRole  = !role || elRole === role;
+    el.style.display = (matchQuery && matchRole) ? '' : 'none';
+  });
+}
+
+function openEditTeacher(pk, name) {
+  alert('Edit teacher: ' + name + ' (ID: ' + pk + ')\n\nConnect to your edit URL here.');
+}
+</script>
+{% endblock %}

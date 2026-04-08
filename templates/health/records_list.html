@@ -1,0 +1,97 @@
+{% extends "base/base.html" %}
+{% block title %}Health Records{% endblock %}
+{% block page_title %}Health Records{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h2>Student Health Records <span class="badge badge-primary">{{ total }}</span></h2><p>{{ with_records }} with records &middot; {{ total|add:"-with_records" }} missing</p></div>
+  <a href="{% url 'health:dashboard' %}" class="btn-outline"><i class="fas fa-arrow-left"></i> Back</a>
+</div>
+
+<!-- PROGRESS -->
+<div class="chart-card" style="margin-bottom:16px;padding:16px 20px;">
+  <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px;">
+    <strong>Health Record Coverage</strong>
+    <span style="color:var(--primary);font-weight:700;">{% if total > 0 %}{% widthratio with_records total 100 %}%{% else %}0%{% endif %}</span>
+  </div>
+  <div style="height:10px;background:var(--hover);border-radius:8px;overflow:hidden;">
+    {% if total > 0 %}<div style="height:100%;border-radius:8px;background:linear-gradient(90deg,var(--green),var(--green-light));width:{% widthratio with_records total 100 %}%;transition:width 1s ease;"></div>{% endif %}
+  </div>
+</div>
+
+<!-- SEARCH & FILTER -->
+<div class="chart-card" style="padding:14px 20px;margin-bottom:16px;">
+  <form method="get" style="display:flex;gap:10px;flex-wrap:wrap;">
+    <div class="search-box" style="flex:1;min-width:200px;"><i class="fas fa-search"></i><input type="text" name="q" value="{{ search }}" placeholder="Search by name or admission number..."></div>
+    <select name="status" class="form-select" style="width:160px;" onchange="this.form.submit()">
+      <option value="">All Students</option>
+      <option value="has_record" {% if request.GET.status == 'has_record' %}selected{% endif %}>Has Record</option>
+      <option value="missing" {% if request.GET.status == 'missing' %}selected{% endif %}>Missing Record</option>
+    </select>
+    <button type="submit" class="btn-primary"><i class="fas fa-filter"></i> Filter</button>
+    <a href="{% url 'health:records_list' %}" class="btn-outline">Clear</a>
+  </form>
+</div>
+
+<div class="chart-card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Class</th>
+          <th>Blood Group</th>
+          <th>Allergies</th>
+          <th>Conditions</th>
+          <th>Sick Bay Visits</th>
+          <th>Record Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for student in students %}
+        {% with has_record=student.pk|stringformat:"s" in has_record_ids|join:"," %}
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#7c3aed);display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:700;flex-shrink:0;">{{ student.user.first_name|slice:":1" }}{{ student.user.last_name|slice:":1" }}</div>
+              <div><strong style="font-size:13px;">{{ student.full_name }}</strong><br><span style="font-size:11px;color:var(--text-muted);">{{ student.admission_number }}</span></div>
+            </div>
+          </td>
+          <td style="font-size:12.5px;color:var(--text-muted);">{{ student.current_class }}</td>
+          <td style="font-size:13px;font-weight:600;">
+            {% if student.pk in has_record_ids %}{{ student.health_record.blood_group|default:"—" }}{% else %}&mdash;{% endif %}
+          </td>
+          <td style="font-size:12px;max-width:120px;">
+            {% if student.pk in has_record_ids and student.health_record.allergies %}
+            <span title="{{ student.health_record.allergies }}" style="color:var(--red);">{{ student.health_record.allergies|truncatechars:30 }}</span>
+            {% else %}<span style="color:var(--text-muted);">None noted</span>{% endif %}
+          </td>
+          <td style="font-size:12px;max-width:120px;">
+            {% if student.pk in has_record_ids and student.health_record.chronic_conditions %}
+            <span title="{{ student.health_record.chronic_conditions }}" style="color:var(--gold);">{{ student.health_record.chronic_conditions|truncatechars:30 }}</span>
+            {% else %}<span style="color:var(--text-muted);">None noted</span>{% endif %}
+          </td>
+          <td style="text-align:center;font-weight:700;font-size:13px;">{{ student.sick_bay_visits.count }}</td>
+          <td>
+            {% if student.pk in has_record_ids %}
+            <span class="badge badge-success"><i class="fas fa-check"></i> On File</span>
+            {% else %}
+            <span class="badge badge-danger"><i class="fas fa-times"></i> Missing</span>
+            {% endif %}
+          </td>
+          <td style="white-space:nowrap;">
+            <a href="{% url 'health:student_record' student.pk %}" class="btn-primary" style="padding:5px 12px;font-size:12px;">
+              {% if student.pk in has_record_ids %}<i class="fas fa-edit"></i> Edit{% else %}<i class="fas fa-plus"></i> Add{% endif %}
+            </a>
+          </td>
+        </tr>
+        {% endwith %}
+        {% empty %}
+        <tr><td colspan="8" style="text-align:center;padding:50px;color:var(--text-muted);">No students found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

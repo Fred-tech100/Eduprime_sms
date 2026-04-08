@@ -1,0 +1,176 @@
+{% extends "base/base.html" %}
+{% block title %}{{ student.full_name }} — Account{% endblock %}
+{% block page_title %}Student Account{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>{{ student.full_name }}</h2>
+    <p>{{ student.admission_number }} &middot; {{ student.current_class }} &middot; Fee Account</p>
+  </div>
+  <div style="display:flex;gap:10px;">
+    <a href="{% url 'academics:student_detail' student.pk %}" class="btn-outline"><i class="fas fa-user"></i> Profile</a>
+    <button class="btn-primary" onclick="document.getElementById('paymentModal').style.display='flex'"><i class="fas fa-plus"></i> Record Payment</button>
+  </div>
+</div>
+
+<!-- ACCOUNT SUMMARY CARDS -->
+<div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px;">
+  <div class="stat-card blue fade-in">
+    <div class="stat-header"><div class="stat-icon blue"><i class="fas fa-file-invoice-dollar"></i></div></div>
+    <div class="stat-value" style="font-size:22px;">{{ total_due|floatformat:0 }}</div>
+    <div class="stat-label">Total Due (UGX)</div>
+  </div>
+  <div class="stat-card green fade-in">
+    <div class="stat-header"><div class="stat-icon green"><i class="fas fa-check-circle"></i></div></div>
+    <div class="stat-value" style="font-size:22px;">{{ total_paid|floatformat:0 }}</div>
+    <div class="stat-label">Total Paid (UGX)</div>
+  </div>
+  <div class="stat-card {% if balance > 0 %}red{% else %}green{% endif %} fade-in">
+    <div class="stat-header"><div class="stat-icon {% if balance > 0 %}red{% else %}green{% endif %}"><i class="fas fa-{% if balance > 0 %}exclamation-circle{% else %}check-double{% endif %}"></i></div></div>
+    <div class="stat-value" style="font-size:22px;">{{ balance|floatformat:0 }}</div>
+    <div class="stat-label">Balance (UGX)</div>
+  </div>
+  <div class="stat-card gold fade-in">
+    <div class="stat-header"><div class="stat-icon gold"><i class="fas fa-percentage"></i></div></div>
+    <div class="stat-value">
+      {% if total_due > 0 %}{% widthratio total_paid total_due 100 %}%{% else %}0%{% endif %}
+    </div>
+    <div class="stat-label">Payment Progress</div>
+  </div>
+</div>
+
+<!-- PAYMENT PROGRESS BAR -->
+<div class="chart-card" style="margin-bottom:16px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+    <span style="font-size:13px;font-weight:700;">Payment Progress</span>
+    <span style="font-size:13px;font-weight:700;color:{% if balance > 0 %}var(--red){% else %}var(--green){% endif %};">
+      {% if balance > 0 %}UGX {{ balance|floatformat:0 }} outstanding{% else %}Fully Paid ✓{% endif %}
+    </span>
+  </div>
+  <div style="height:12px;background:var(--hover);border-radius:8px;overflow:hidden;">
+    {% if total_due > 0 %}
+    <div style="height:100%;border-radius:8px;background:{% if balance > 0 %}linear-gradient(90deg,var(--green),var(--green-light)){% else %}linear-gradient(90deg,var(--primary),var(--green)){% endif %};
+      width:{% widthratio total_paid total_due 100 %}%;transition:width 1s ease;"></div>
+    {% endif %}
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:16px;">
+
+  <!-- FEE BREAKDOWN -->
+  <div class="chart-card">
+    <div class="card-header"><div><div class="card-title">Fee Breakdown</div><div class="card-sub">Assigned fee structures</div></div></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Amount Due</th>
+            <th>Discount</th>
+            <th>Net</th>
+            <th>Paid</th>
+            <th>Balance</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for assignment in assignments %}
+          <tr>
+            <td><strong>{{ assignment.fee_structure.fee_category.name }}</strong><br><span style="font-size:11px;color:var(--text-muted);">{{ assignment.fee_structure.class_level.name }} &middot; {{ assignment.fee_structure.academic_year }}</span></td>
+            <td style="font-size:13px;">{{ assignment.amount_due|floatformat:0 }}</td>
+            <td style="font-size:13px;color:var(--gold);">{% if assignment.discount > 0 %}{{ assignment.discount|floatformat:0 }}{% else %}&mdash;{% endif %}</td>
+            <td style="font-weight:700;">{{ assignment.net_amount|floatformat:0 }}</td>
+            <td style="color:var(--green);font-weight:700;">{{ assignment.amount_paid|floatformat:0 }}</td>
+            <td style="color:{% if assignment.balance > 0 %}var(--red){% else %}var(--green){% endif %};font-weight:700;">
+              {% if assignment.balance > 0 %}{{ assignment.balance|floatformat:0 }}{% else %}<i class="fas fa-check-circle"></i>{% endif %}
+            </td>
+            <td>
+              {% if assignment.is_fully_paid %}<span class="badge badge-success">Paid</span>
+              {% elif assignment.amount_paid > 0 %}<span class="badge badge-warning">Partial</span>
+              {% else %}<span class="badge badge-danger">Unpaid</span>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted);">No fee structures assigned.</td></tr>
+          {% endfor %}
+        </tbody>
+        {% if assignments %}
+        <tfoot>
+          <tr style="background:var(--hover);font-weight:700;">
+            <td>TOTAL</td>
+            <td>{{ total_due|floatformat:0 }}</td>
+            <td></td>
+            <td>{{ total_due|floatformat:0 }}</td>
+            <td style="color:var(--green);">{{ total_paid|floatformat:0 }}</td>
+            <td style="color:{% if balance > 0 %}var(--red){% else %}var(--green){% endif %};">{{ balance|floatformat:0 }}</td>
+            <td>{% if balance <= 0 %}<span class="badge badge-success">Cleared</span>{% else %}<span class="badge badge-danger">Outstanding</span>{% endif %}</td>
+          </tr>
+        </tfoot>
+        {% endif %}
+      </table>
+    </div>
+  </div>
+
+  <!-- PAYMENT HISTORY -->
+  <div class="chart-card">
+    <div class="card-header"><div><div class="card-title">Payment History</div><div class="card-sub">{{ payments|length }} payment{{ payments|length|pluralize }}</div></div></div>
+    {% for payment in payments %}
+    <div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:34px;height:34px;border-radius:10px;background:{% if payment.status == 'completed' %}rgba(22,163,74,0.1){% else %}rgba(245,158,11,0.1){% endif %};
+          display:flex;align-items:center;justify-content:center;flex-shrink:0;color:{% if payment.status == 'completed' %}var(--green){% else %}var(--gold){% endif %};">
+          <i class="fas fa-{% if payment.payment_method == 'mobile_money' %}mobile-alt{% elif payment.payment_method == 'bank_transfer' %}university{% elif payment.payment_method == 'cheque' %}money-check{% else %}money-bill{% endif %}"></i>
+        </div>
+        <div>
+          <strong style="font-size:13px;">UGX {{ payment.amount|floatformat:0 }}</strong>
+          <br><span style="font-size:11px;color:var(--text-muted);">{{ payment.get_payment_method_display }}</span>
+          {% if payment.reference_number %}<br><span style="font-size:10.5px;color:var(--text-muted);font-family:monospace;">{{ payment.reference_number }}</span>{% endif %}
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:11.5px;color:var(--text-muted);">{{ payment.payment_date|date:"d M Y" }}</div>
+        <span class="badge {% if payment.status == 'completed' %}badge-success{% else %}badge-warning{% endif %}" style="font-size:9px;">{{ payment.get_status_display }}</span>
+        <br><span style="font-size:10px;color:var(--text-muted);font-family:monospace;">{{ payment.receipt_number }}</span>
+      </div>
+    </div>
+    {% empty %}
+    <div style="text-align:center;padding:30px;color:var(--text-muted);">
+      <i class="fas fa-receipt" style="font-size:32px;display:block;margin-bottom:8px;opacity:0.3;"></i>
+      <p style="font-size:13px;">No payments recorded yet</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- QUICK PAYMENT MODAL -->
+<div id="paymentModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:500;align-items:center;justify-content:center;padding:20px;" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:var(--bg-card);border-radius:20px;padding:32px;width:100%;max-width:440px;box-shadow:var(--shadow-md);">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+      <div><h3 style="font-size:18px;font-weight:700;">Record Payment</h3><p style="font-size:12px;color:var(--text-muted);">{{ student.full_name }}</p></div>
+      <button onclick="document.getElementById('paymentModal').style.display='none'" style="background:none;border:none;cursor:pointer;font-size:22px;color:var(--text-muted);">&times;</button>
+    </div>
+    <form method="post" action="{% url 'finance:record_payment' %}">
+      {% csrf_token %}
+      <input type="hidden" name="student_prefill" value="{{ student.pk }}">
+      <div class="form-group"><label>Amount (UGX) *</label><input type="number" name="amount" class="form-control" placeholder="0" required min="1000"></div>
+      <div class="form-row">
+        <div class="form-group"><label>Payment Method *</label>
+          <select name="payment_method" class="form-select" required>
+            <option value="cash">Cash</option>
+            <option value="mobile_money">Mobile Money</option>
+            <option value="bank_transfer">Bank Transfer</option>
+            <option value="cheque">Cheque</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Date *</label><input type="date" name="payment_date" class="form-control" required></div>
+      </div>
+      <div class="form-group"><label>Reference / Transaction No.</label><input type="text" name="reference_number" class="form-control" placeholder="e.g. MTN-123456789"></div>
+      <div style="display:flex;gap:10px;margin-top:16px;">
+        <button type="submit" class="btn-primary" style="flex:1;justify-content:center;"><i class="fas fa-save"></i> Save Payment</button>
+        <button type="button" class="btn-outline" onclick="document.getElementById('paymentModal').style.display='none'">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

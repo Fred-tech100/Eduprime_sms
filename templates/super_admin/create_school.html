@@ -1,0 +1,68 @@
+{% extends "base/base.html" %}
+{% block title %}Create School{% endblock %}
+{% block page_title %}Create New School{% endblock %}
+{% block content %}
+<div style="max-width:860px;">
+  <div class="chart-card">
+    <div class="card-header"><div><div class="card-title">New School Registration</div><div class="card-sub">Complete all required fields to onboard a new school</div></div></div>
+    <form method="post" enctype="multipart/form-data" class='ajax-form' >   
+      {% csrf_token %}
+      <h3 style="font-size:14px;font-weight:700;margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border);">Basic Information</h3>
+      <div class="form-row">
+        <div class="form-group"><label>School Name *</label>{{ form.name }}</div>
+        <div class="form-group"><label>Short Name</label>{{ form.short_name }}</div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>School Type *</label>{{ form.school_type }}</div>
+        <div class="form-group"><label>Registration Number *</label>{{ form.registration_number }}</div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>School Logo</label>{{ form.logo }}</div>
+        <div class="form-group"><label>Motto</label>{{ form.motto }}</div>
+      </div>
+      <h3 style="font-size:14px;font-weight:700;margin:20px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border);">Contact & Location</h3>
+      <div class="form-row">
+        <div class="form-group"><label>Address *</label>{{ form.address }}</div>
+        <div class="form-group">
+          <div class="form-row" style="grid-template-columns:1fr 1fr;">
+            <div class="form-group"><label>District *</label>{{ form.district }}</div>
+            <div class="form-group"><label>Region</label>{{ form.region }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Phone *</label>{{ form.phone }}</div>
+        <div class="form-group"><label>Email</label>{{ form.email }}</div>
+      </div>
+       <div class="form-row">
+        <div class="form-group"><label>Website</label>{{ form.website }}</div>
+        <div class="form-group"><label>P.O. Box</label>{{ form.po_box }}</div>
+      </div>
+      <h3 style="font-size:14px;font-weight:700;margin:20px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border);">Academic Configuration</h3>
+        <div class="form-row">
+            <div class="form-group"><label>Current Academic Year</label>{{ form.current_academic_year }}</div>
+            <div class="form-group"><label>Current Term</label>{{ form.current_term }}</div>
+        </div>
+      <div class="form-row">
+          <div class="form-group"><label>Term Start Date</label>{{ form.term_start_date }}</div>
+          <div class="form-group"><label>Term End Date</label>{{ form.term_end_date }}</div>
+      </div>
+      <h3 style="font-size:14px;font-weight:700;margin:20px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border);">Theme & Branding</h3>
+      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr;">
+        <div class="form-group"><label>Primary Color</label>{{ form.primary_color }}</div>
+        <div class="form-group"><label>Secondary Color</label>{{ form.secondary_color }}</div>
+        <div class="form-group"><label>Accent Color</label>{{ form.accent_color }}</div>
+      </div>
+      <h3 style="font-size:14px;font-weight:700;margin:20px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border);">Subscription</h3>
+      <div class="form-row">
+        <div class="form-group"><label>Plan</label>{{ form.subscription_plan }}</div>
+        <div class="form-group"><label>Max Students</label>{{ form.max_students }}</div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:16px;">
+        <button type="submit" class="btn-primary"><i class="fas fa-school"></i> Create School</button>
+        <a href="{% url 'schools:super_admin_dashboard' %}" class="btn-outline"><i class="fas fa-arrow-left"></i> Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

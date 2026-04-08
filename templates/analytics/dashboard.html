@@ -1,0 +1,112 @@
+{% extends "base/base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block page_title %}Analytics & Insights{% endblock %}
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card blue fade-in"><div class="stat-header"><div class="stat-icon blue"><i class="fas fa-users"></i></div></div><div class="stat-value" id="statStudents">—</div><div class="stat-label">Total Students</div></div>
+  <div class="stat-card gold fade-in"><div class="stat-header"><div class="stat-icon gold"><i class="fas fa-chalkboard-teacher"></i></div></div><div class="stat-value" id="statTeachers">—</div><div class="stat-label">Total Teachers</div></div>
+  <div class="stat-card green fade-in"><div class="stat-header"><div class="stat-icon green"><i class="fas fa-calendar-check"></i></div></div><div class="stat-value" id="statAttendance">—</div><div class="stat-label">Attendance Rate</div></div>
+  <div class="stat-card red fade-in"><div class="stat-header"><div class="stat-icon red"><i class="fas fa-money-bill-wave"></i></div></div><div class="stat-value" id="statFee">—</div><div class="stat-label">Fee Collection</div></div>
+</div>
+
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:20px;">
+  <div class="chart-card">
+    <div class="card-header"><div><div class="card-title">Subject Performance Analysis</div><div class="card-sub">Average scores by subject</div></div></div>
+    <canvas id="subjectChart" height="220"></canvas>
+  </div>
+  <div class="chart-card">
+    <div class="card-header"><div><div class="card-title">Division Distribution</div><div class="card-sub">O-Level results breakdown</div></div></div>
+    <canvas id="divisionChart" height="220"></canvas>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+  <div class="chart-card">
+    <div class="card-header"><div><div class="card-title">Attendance Trend</div><div class="card-sub">Daily % over 2 weeks</div></div></div>
+    <canvas id="attendanceChart" height="180"></canvas>
+  </div>
+  <div class="chart-card">
+    <div class="card-header"><div><div class="card-title">Fee Collection by Class</div><div class="card-sub">UGX collected vs expected</div></div></div>
+    <canvas id="feeChart" height="180"></canvas>
+  </div>
+</div>
+
+<div class="chart-card">
+  <div class="card-header"><div><div class="card-title">Top Performing Students</div><div class="card-sub">Based on published report cards</div></div></div>
+  <div class="table-wrap">
+    <table class="data-table" id="topStudentsTable">
+      <thead><tr><th>#</th><th>Student</th><th>Class</th><th>Average</th><th>Division</th></tr></thead>
+      <tbody id="topStudentsBody"><tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">Loading...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const API = '/api/v1/analytics/';
+
+async function loadAll() {
+  // System overview
+  const ov = await fetch(API+'system-overview/').then(r=>r.json());
+  document.getElementById('statStudents').textContent = ov.students?.toLocaleString() || '—';
+  document.getElementById('statTeachers').textContent = ov.teachers?.toLocaleString() || '—';
+  document.getElementById('statAttendance').textContent = (ov.attendance_rate||'—')+'%';
+  document.getElementById('statFee').textContent = (ov.fee_collection_pct||'—')+'%';
+
+  // Subject performance
+  const sp = await fetch(API+'academic-performance/').then(r=>r.json());
+  new Chart(document.getElementById('subjectChart'),{
+    type:'bar',
+    data:{labels:sp.labels||[],datasets:[{label:'Avg Score',data:sp.data||[],backgroundColor:'rgba(30,58,138,0.8)',borderRadius:6}]},
+    options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{x:{max:100,grid:{color:'rgba(0,0,0,0.05)'}},y:{grid:{display:false}}}}
+  });
+
+  // Division distribution
+  const dd = await fetch(API+'division-distribution/').then(r=>r.json());
+  new Chart(document.getElementById('divisionChart'),{
+    type:'doughnut',
+    data:{labels:dd.labels||['Div I','Div II','Div III','Fail'],
+      datasets:[{data:dd.data?.length?dd.data:[18,28,26,28],backgroundColor:['#16A34A','#1E3A8A','#F59E0B','#DC2626'],borderWidth:0,hoverOffset:6}]},
+    options:{cutout:'65%',responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}}}}
+  });
+
+  // Attendance trend
+  const at = await fetch(API+'attendance-trend/').then(r=>r.json());
+  new Chart(document.getElementById('attendanceChart'),{
+    type:'line',
+    data:{labels:at.labels||[],datasets:[{label:'%',data:at.data||[],borderColor:'#16A34A',backgroundColor:'rgba(22,163,74,0.1)',fill:true,tension:0.4,pointRadius:3}]},
+    options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{min:50,max:100,grid:{color:'rgba(0,0,0,0.05)'},ticks:{font:{size:10}}}}}
+  });
+
+  // Fee collection
+  const fc = await fetch(API+'fee-collection/').then(r=>r.json());
+  new Chart(document.getElementById('feeChart'),{
+    type:'bar',
+    data:{labels:fc.labels||[],datasets:[
+      {label:'Collected',data:fc.collected||[],backgroundColor:'rgba(22,163,74,0.8)',borderRadius:4},
+      {label:'Expected',data:fc.expected||[],backgroundColor:'rgba(30,58,138,0.2)',borderRadius:4}
+    ]},
+    options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:8,font:{size:10}}}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(0,0,0,0.05)'}}}}
+  });
+
+  // Top students
+  const ts = await fetch(API+'top-students/').then(r=>r.json());
+  const tbody = document.getElementById('topStudentsBody');
+  if(ts.students?.length){
+    tbody.innerHTML = ts.students.map((s,i)=>`
+      <tr>
+        <td><div style="width:24px;height:24px;border-radius:50%;background:${i<3?['#F59E0B','#94a3b8','#cd7c3e'][i]:'var(--hover)'};color:${i<3?'#fff':'var(--text-muted)'};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;">${i+1}</div></td>
+        <td><strong>${s.name}</strong></td>
+        <td>${s.class}</td>
+        <td style="font-weight:700;color:var(--primary);">${s.average.toFixed(1)}%</td>
+        <td><span class="badge badge-success">${s.division||'—'}</span></td>
+      </tr>`).join('');
+  } else {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">No published report cards found.</td></tr>';
+  }
+}
+
+loadAll().catch(console.error);
+</script>
+{% endblock %}

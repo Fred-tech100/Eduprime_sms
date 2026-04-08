@@ -1,0 +1,52 @@
+{% extends "base/base.html" %}
+{% block title %}Enter Results{% endblock %}
+{% block page_title %}Enter Results{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h2>{{ exam.name }}</h2><p>{{ exam.get_exam_type_display }} &middot; {{ exam.term }}</p></div>
+  <div style="display:flex;gap:10px;">
+    <form method="get" style="display:flex;gap:10px;">
+      <select name="stream" class="form-select" onchange="this.form.submit()">
+        <option value="">Select Class/Stream</option>
+        {% for s in streams %}<option value="{{ s.pk }}" {% if stream and stream.pk == s.pk %}selected{% endif %}>{{ s.full_name }}</option>{% endfor %}
+      </select>
+    </form>
+  </div>
+</div>
+{% if stream and students %}
+<div class="chart-card">
+  <p style="color:var(--text-muted);font-size:13px;margin-bottom:16px;">Entering results for <strong>{{ stream.full_name }}</strong> — {{ students.count }} students &middot; Max marks per subject: <strong>{{ exam.max_marks }}</strong></p>
+  <form method="post" class="ajax-form">
+    {% csrf_token %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Student</th>
+            {% for sub in subjects %}<th style="min-width:90px;">{{ sub.name }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for student in students %}
+          <tr>
+            <td><strong>{{ student.full_name }}</strong><br><span style="font-size:11px;color:var(--text-muted);">{{ student.admission_number }}</span></td>
+            {% for sub in subjects %}
+            <td><input type="number" name="mark_{{ student.pk }}_{{ sub.pk }}" min="0" max="{{ exam.max_marks }}" step="0.5" class="form-control" style="width:80px;padding:6px 10px;" placeholder="—"></td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:10px;">
+      <button type="submit" class="btn-primary"><i class="fas fa-save"></i> Save All Results</button>
+      <a href="{% url 'academics:exams_list' %}" class="btn-outline"><i class="fas fa-times"></i> Cancel</a>
+    </div>
+  </form>
+</div>
+{% elif stream %}
+<div class="chart-card" style="text-align:center;padding:60px;"><i class="fas fa-users" style="font-size:48px;color:var(--text-muted);margin-bottom:16px;display:block;"></i><p style="color:var(--text-muted);">No students found in {{ stream.full_name }}.</p></div>
+{% else %}
+<div class="chart-card" style="text-align:center;padding:60px;"><i class="fas fa-arrow-up" style="font-size:48px;color:var(--text-muted);margin-bottom:16px;display:block;"></i><p style="color:var(--text-muted);">Select a class/stream above to enter results.</p></div>
+{% endif %}
+{% endblock %}

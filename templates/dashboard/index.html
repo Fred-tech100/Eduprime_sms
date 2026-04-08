@@ -1,0 +1,149 @@
+{% extends "base/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}School Dashboard{% endblock %}
+
+{% block content %}
+<!-- STAT CARDS -->
+<div class="stats-grid">
+  <div class="stat-card blue fade-in">
+    <div class="stat-header">
+      <div class="stat-icon blue"><i class="fas fa-users"></i></div>
+      <span class="stat-change up"><i class="fas fa-arrow-up"></i> Active</span>
+    </div>
+    <div class="stat-value">{{ total_students|default:"0" }}</div>
+    <div class="stat-label">Total Students</div>
+    <div class="stat-sub">Teachers: <strong>{{ total_teachers }}</strong> &middot; Streams: <strong>{{ total_streams }}</strong></div>
+  </div>
+  <div class="stat-card gold fade-in">
+    <div class="stat-header">
+      <div class="stat-icon gold"><i class="fas fa-money-bill-wave"></i></div>
+      <span class="stat-change {% if collection_pct >= 75 %}up{% else %}down{% endif %}"><i class="fas fa-arrow-{% if collection_pct >= 75 %}up{% else %}down{% endif %}"></i> {{ collection_pct }}%</span>
+    </div>
+    <div class="stat-value">UGX {{ total_collected|floatformat:0 }}</div>
+    <div class="stat-label">Fee Collection</div>
+    <div class="stat-sub">Target: <strong>UGX {{ total_expected|floatformat:0 }}</strong></div>
+  </div>
+  <div class="stat-card green fade-in">
+    <div class="stat-header">
+      <div class="stat-icon green"><i class="fas fa-calendar-check"></i></div>
+      <span class="stat-change up"><i class="fas fa-arrow-up"></i></span>
+    </div>
+    <div class="stat-value">{{ attendance_rate }}%</div>
+    <div class="stat-label">Attendance Today</div>
+    <div class="stat-sub">Present: <strong>{{ present_today }}</strong> &middot; Absent: <strong>{{ total_students|add:"-present_today" }}</strong></div>
+  </div>
+  <div class="stat-card red fade-in">
+    <div class="stat-header">
+      <div class="stat-icon red"><i class="fas fa-exclamation-triangle"></i></div>
+    </div>
+    <div class="stat-value">UGX {{ outstanding|floatformat:0 }}</div>
+    <div class="stat-label">Outstanding Fees</div>
+    <div class="stat-sub">Requires follow-up</div>
+  </div>
+</div>
+
+<!-- CHARTS ROW -->
+<div class="charts-grid" style="display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:20px;">
+  <div class="chart-card">
+    <div class="card-header">
+      <div><div class="card-title">Fee Collection Trend</div><div class="card-sub">Monthly UGX collections</div></div>
+    </div>
+    <canvas id="feeChart" height="180"></canvas>
+  </div>
+  <div class="chart-card">
+    <div class="card-header">
+      <div><div class="card-title">Collection Status</div><div class="card-sub">Paid vs Outstanding</div></div>
+    </div>
+    <div style="position:relative;">
+      <canvas id="collectionDonut" height="200"></canvas>
+      <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;">
+        <div style="font-size:22px;font-weight:800;font-family:'Fraunces',serif;">{{ collection_pct }}%</div>
+        <div style="font-size:11px;color:var(--text-muted);">Collected</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM GRID -->
+<div style="display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-bottom:20px;">
+  <!-- RECENT PAYMENTS -->
+  <div class="chart-card">
+    <div class="card-header">
+      <div><div class="card-title">Recent Payments</div><div class="card-sub">Latest fee receipts</div></div>
+      <a href="{% url 'finance:payments_list' %}" class="chip">View All</a>
+    </div>
+    <table style="width:100%;font-size:13px;border-collapse:collapse;">
+      <thead><tr style="border-bottom:1px solid var(--border);">
+        <th style="padding:8px;text-align:left;font-size:11px;color:var(--text-muted);font-weight:600;">STUDENT</th>
+        <th style="padding:8px;text-align:left;font-size:11px;color:var(--text-muted);font-weight:600;">AMOUNT</th>
+        <th style="padding:8px;text-align:left;font-size:11px;color:var(--text-muted);font-weight:600;">DATE</th>
+      </tr></thead>
+      <tbody>
+        {% for p in recent_payments %}
+        <tr style="border-bottom:1px solid var(--border);">
+          <td style="padding:9px 8px;"><strong>{{ p.student.full_name }}</strong><br><span style="font-size:11px;color:var(--text-muted);">{{ p.receipt_number }}</span></td>
+          <td style="padding:9px 8px;color:var(--green);font-weight:700;">UGX {{ p.amount|floatformat:0 }}</td>
+          <td style="padding:9px 8px;color:var(--text-muted);font-size:12px;">{{ p.payment_date|date:"d M Y" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" style="padding:20px;text-align:center;color:var(--text-muted);">No payments recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ANNOUNCEMENTS -->
+  <div class="chart-card">
+    <div class="card-header">
+      <div><div class="card-title">Announcements</div><div class="card-sub">Latest notices</div></div>
+      <a href="{% url 'schools:announcements' %}" class="chip">+ Post</a>
+    </div>
+    {% for ann in announcements %}
+    <div style="padding:10px 0;border-bottom:1px solid var(--border);">
+      <div style="display:flex;align-items:flex-start;gap:8px;">
+        {% if ann.is_pinned %}<i class="fas fa-thumbtack" style="color:var(--gold);margin-top:2px;font-size:12px;"></i>{% endif %}
+        <div>
+          <div style="font-size:13px;font-weight:600;">{{ ann.title }}</div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">{{ ann.content|truncatechars:80 }}</div>
+          <div style="font-size:10.5px;color:var(--text-muted);margin-top:4px;">{{ ann.created_at|timesince }} ago &middot; {{ ann.get_target_audience_display }}</div>
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <p style="color:var(--text-muted);font-size:13px;padding:16px 0;">No announcements.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const feeLabels = {{ chart_labels_json|default:"[]"|safe }};
+const feeData = {{ chart_data_json|default:"[]"|safe }};
+
+new Chart(document.getElementById('feeChart'), {
+  type: 'bar',
+  data: {
+    labels: feeLabels.length ? feeLabels : ['Jan','Feb','Mar','Apr','May','Jun'],
+    datasets: [{
+      label: 'UGX Collected',
+      data: feeData.length ? feeData : [12000000,18000000,15000000,22000000,19000000,25000000],
+      backgroundColor: 'rgba(30,58,138,0.8)', borderRadius: 6
+    }]
+  },
+  options: { responsive: true, plugins: { legend: { display: false } },
+    scales: { x: { grid: { display: false } }, y: { grid: { color: 'rgba(0,0,0,0.05)' } } } }
+});
+
+new Chart(document.getElementById('collectionDonut'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Collected', 'Outstanding'],
+    datasets: [{ data: [{{ collection_pct }}, {{ 100|add:"-collection_pct" }}],
+      backgroundColor: ['#16A34A', '#DC2626'], borderWidth: 0, hoverOffset: 5 }]
+  },
+  options: { cutout: '70%', responsive: true, plugins: { legend: { position: 'bottom',
+    labels: { boxWidth: 10, font: { size: 11 } } } } }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base/base.html" %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 2fr;gap:20px;">
+  <div>
+    <div class="chart-card" style="text-align:center;margin-bottom:16px;">
+      <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#7c3aed);display:flex;align-items:center;justify-content:center;font-size:28px;color:#fff;font-weight:700;margin:0 auto 12px;">{{ student.user.first_name|slice:":1" }}{{ student.user.last_name|slice:":1" }}</div>
+      <h3 style="font-size:18px;font-weight:700;">{{ student.full_name }}</h3>
+      <p style="color:var(--text-muted);font-size:13px;">{{ student.current_class }}</p>
+      <span class="badge badge-primary" style="margin-top:6px;">{{ student.admission_number }}</span>
+      <div style="margin-top:16px;display:flex;gap:8px;flex-direction:column;">
+        <a href="{% url 'reports:generate' student.pk %}" class="btn-primary"><i class="fas fa-file-pdf"></i> Generate Report</a>
+        <a href="{% url 'finance:student_account' student.pk %}" class="btn-gold"><i class="fas fa-wallet"></i> Fee Account</a>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="card-title" style="margin-bottom:12px;">Student Details</div>
+      {% for label,val in forloop|zip %}{% endfor %}
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;">
+        <div><span style="color:var(--text-muted);font-size:11px;display:block;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Date of Birth</span>{{ student.date_of_birth|date:"d M Y" }}</div>
+        <div><span style="color:var(--text-muted);font-size:11px;display:block;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Gender</span>{{ student.get_gender_display }}</div>
+        <div><span style="color:var(--text-muted);font-size:11px;display:block;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Blood Group</span>{{ student.blood_group|default:"Not recorded" }}</div>
+        <div><span style="color:var(--text-muted);font-size:11px;display:block;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Admission Date</span>{{ student.admission_date|date:"d M Y" }}</div>
+        <div><span style="color:var(--text-muted);font-size:11px;display:block;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Boarding Status</span>{% if student.is_boarder %}<span class="badge badge-primary">Boarder</span>{% else %}<span class="badge badge-warning">Day Scholar</span>{% endif %}</div>
+        <hr style="border:none;border-top:1px solid var(--border);">
+        <div><span style="color:var(--text-muted);font-size:11px;display:block;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Parent / Guardian</span><strong>{{ student.parent_name }}</strong><br>{{ student.parent_phone }}{% if student.parent_phone2 %} / {{ student.parent_phone2 }}{% endif %}</div>
+        {% if student.emergency_contact %}<div><span style="color:var(--text-muted);font-size:11px;display:block;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Emergency Contact</span>{{ student.emergency_contact }} — {{ student.emergency_phone }}</div>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="chart-card" style="margin-bottom:16px;">
+      <div class="card-header"><div class="card-title">Exam Results</div></div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Subject</th><th>Exam</th><th>Marks</th><th>Grade</th><th>Remarks</th></tr></thead>
+          <tbody>
+            {% for r in results %}
+            <tr>
+              <td><strong>{{ r.subject.name }}</strong></td>
+              <td>{{ r.exam.name }}</td>
+              <td>{{ r.marks }} / {{ r.max_marks }}</td>
+              <td><span class="badge {% if r.grade in 'D1 D2' %}badge-success{% elif r.grade in 'D3 D4' %}badge-primary{% elif r.grade == 'F9' %}badge-danger{% else %}badge-warning{% endif %}">{{ r.grade }}</span></td>
+              <td style="font-size:12px;color:var(--text-muted);">{{ r.remarks }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">No results recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="card-header"><div class="card-title">Report Cards</div><a href="{% url 'reports:generate' student.pk %}" class="btn-primary" style="padding:6px 14px;font-size:12px;"><i class="fas fa-plus"></i> Generate</a></div>
+      {% for rc in report_cards %}
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);">
+        <div><strong style="font-size:13px;">{{ rc.report_id }}</strong><br><span style="font-size:11px;color:var(--text-muted);">{{ rc.term }} &middot; {{ rc.division|default:"—" }} &middot; Position {{ rc.position_in_class|default:"—" }}</span></div>
+        <div style="display:flex;gap:8px;">
+          {% if rc.is_published %}<span class="badge badge-success">Published</span>{% endif %}
+          <a href="{% url 'reports:download' rc.report_id %}" class="btn-primary" style="padding:5px 10px;font-size:11px;"><i class="fas fa-download"></i> PDF</a>
+        </div>
+      </div>
+      {% empty %}<p style="color:var(--text-muted);font-size:13px;padding:16px 0;">No report cards generated yet.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends "base/base.html" %}
+{% block title %}Sick Bay Log{% endblock %}
+{% block page_title %}Sick Bay Log{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h2>Sick Bay Log</h2><p>Record and view all student sick bay visits</p></div>
+  <a href="{% url 'health:dashboard' %}" class="btn-outline"><i class="fas fa-arrow-left"></i> Back to Health</a>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1.6fr;gap:20px;">
+
+  <!-- LOG ENTRY FORM -->
+  <div class="chart-card" style="align-self:start;position:sticky;top:80px;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--border);">
+      <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--red),#f43f5e);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;">
+        <i class="fas fa-plus"></i>
+      </div>
+      <div><h3 style="font-size:14px;font-weight:700;">New Sick Bay Entry</h3><p style="font-size:12px;color:var(--text-muted);">Log a student visit to sick bay</p></div>
+    </div>
+    <form method="post" class="ajax-form">
+      {% csrf_token %}
+      <div class="form-group"><label>Student *</label>{{ form.student }}{% if form.student.errors %}<p style="color:var(--red);font-size:12px;margin-top:4px;">{{ form.student.errors.0 }}</p>{% endif %}</div>
+      <div class="form-group"><label>Complaint / Symptoms *</label>{{ form.complaint }}{% if form.complaint.errors %}<p style="color:var(--red);font-size:12px;margin-top:4px;">{{ form.complaint.errors.0 }}</p>{% endif %}</div>
+      <div class="form-row">
+        <div class="form-group"><label>Temperature (&deg;C)</label>{{ form.temperature }}</div>
+        <div class="form-group"><label>Outcome *</label>{{ form.outcome }}</div>
+      </div>
+      <div class="form-group"><label>Treatment Given</label>{{ form.treatment }}</div>
+      <div class="form-group"><label>Medication Given</label>{{ form.medication_given }}</div>
+      <div class="form-group"><label>Attended By</label>{{ form.attended_by }}</div>
+      <div class="form-group"><label>Notes</label>{{ form.notes }}</div>
+      <div style="display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;">{{ form.follow_up_required }} Follow-up required</label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;">{{ form.parent_notified }} Parent notified</label>
+      </div>
+      <button type="submit" class="btn-primary" style="width:100%;justify-content:center;">
+        <i class="fas fa-save"></i> Save Sick Bay Entry
+      </button>
+    </form>
+  </div>
+
+  <!-- VISIT LOG TABLE -->
+  <div>
+    <!-- Filters -->
+    <div class="chart-card" style="padding:12px 16px;margin-bottom:14px;">
+      <form method="get" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Date</label>
+          <input type="date" name="date" class="form-control" value="{{ request.GET.date }}">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Outcome</label>
+          <select name="outcome" class="form-select" style="width:150px;">
+            <option value="">All Outcomes</option>
+            <option value="treated" {% if request.GET.outcome == 'treated' %}selected{% endif %}>Treated &amp; Returned</option>
+            <option value="sent_home" {% if request.GET.outcome == 'sent_home' %}selected{% endif %}>Sent Home</option>
+            <option value="referred" {% if request.GET.outcome == 'referred' %}selected{% endif %}>Referred</option>
+            <option value="admitted" {% if request.GET.outcome == 'admitted' %}selected{% endif %}>Admitted</option>
+          </select>
+        </div>
+        <button type="submit" class="btn-primary" style="align-self:flex-end;"><i class="fas fa-filter"></i> Filter</button>
+        <a href="{% url 'health:sick_bay_log' %}" class="btn-outline" style="align-self:flex-end;">Clear</a>
+      </form>
+    </div>
+
+    <div class="chart-card">
+      <div class="card-header">
+        <div><div class="card-title">Visit Records</div><div class="card-sub">{{ logs|length }} entr{{ logs|length|pluralize:"y,ies" }}</div></div>
+        <button class="btn-outline" style="padding:6px 12px;font-size:12px;" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Date/Time</th>
+              <th>Complaint</th>
+              <th>Temp</th>
+              <th>Outcome</th>
+              <th>Flags</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in logs %}
+            <tr>
+              <td>
+                <div>
+                  <strong style="font-size:13px;">{{ log.student.full_name }}</strong>
+                  <br><span style="font-size:11px;color:var(--text-muted);">{{ log.student.current_class }}</span>
+                </div>
+              </td>
+              <td style="font-size:12px;white-space:nowrap;">
+                {{ log.visit_date|date:"d M Y" }}<br>
+                <span style="color:var(--text-muted);">{{ log.visit_date|time:"H:i" }}</span>
+              </td>
+              <td style="font-size:12.5px;max-width:200px;">
+                <span title="{{ log.complaint }}">{{ log.complaint|truncatechars:60 }}</span>
+                {% if log.medication_given %}<br><span style="font-size:11px;color:var(--text-muted);"><i class="fas fa-pills" style="margin-right:3px;"></i>{{ log.medication_given|truncatechars:30 }}</span>{% endif %}
+              </td>
+              <td style="font-size:13px;font-weight:600;text-align:center;">
+                {% if log.temperature %}
+                <span style="color:{% if log.temperature > 38 %}var(--red){% elif log.temperature > 37.5 %}var(--gold){% else %}var(--green){% endif %};">{{ log.temperature }}&deg;</span>
+                {% else %}&mdash;{% endif %}
+              </td>
+              <td>
+                <span class="badge {% if log.outcome == 'referred' %}badge-danger{% elif log.outcome == 'sent_home' %}badge-warning{% elif log.outcome == 'treated' %}badge-success{% else %}badge-primary{% endif %}">
+                  {{ log.get_outcome_display }}
+                </span>
+              </td>
+              <td>
+                {% if log.follow_up_required %}<span class="badge badge-warning" style="font-size:9px;display:block;margin-bottom:3px;">Follow-up</span>{% endif %}
+                {% if log.parent_notified %}<span class="badge badge-success" style="font-size:9px;display:block;">Notified</span>{% endif %}
+                {% if not log.parent_notified and not log.follow_up_required %}<span style="color:var(--text-muted);font-size:12px;">&mdash;</span>{% endif %}
+              </td>
+              <td>
+                <a href="{% url 'health:student_record' log.student.pk %}" class="btn-outline" style="padding:5px 10px;font-size:11px;" title="Health Record">
+                  <i class="fas fa-file-medical"></i>
+                </a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="7" style="text-align:center;padding:50px;color:var(--text-muted);">
+                <i class="fas fa-hospital" style="font-size:40px;display:block;margin-bottom:12px;opacity:0.3;"></i>
+                No sick bay visits recorded.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

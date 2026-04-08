@@ -1,0 +1,26 @@
+{% extends "base/base.html" %}
+{% block title %}Settings{% endblock %}
+{% block page_title %}School Settings{% endblock %}
+{% block content %}
+<div style="max-width:860px;">
+  <div class="chart-card">
+    <div class="card-header"><div><div class="card-title">{{ current_school.name }}</div><div class="card-sub">Configure school settings and branding</div></div></div>
+    <form method="post" enctype="multipart/form-data" class="ajax-form">
+      {% csrf_token %}
+      <h3 style="font-size:13px;font-weight:700;margin:0 0 12px;padding-bottom:6px;border-bottom:1px solid var(--border);">General</h3>
+      <div class="form-row"><div class="form-group"><label>School Name</label>{{ form.name }}</div><div class="form-group"><label>Short Name</label>{{ form.short_name }}</div></div>
+      <div class="form-group"><label>School Logo</label>{{ form.logo }}{% if current_school.logo %}<img src="{{ current_school.logo.url }}" style="height:48px;margin-top:8px;border-radius:8px;display:block;">{% endif %}</div>
+      <h3 style="font-size:13px;font-weight:700;margin:20px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--border);">Theme Colors</h3>
+      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr;">
+        <div class="form-group"><label>Primary Color</label>{{ form.primary_color }}</div>
+        <div class="form-group"><label>Secondary Color</label>{{ form.secondary_color }}</div>
+        <div class="form-group"><label>Accent Color</label>{{ form.accent_color }}</div>
+      </div>
+      <h3 style="font-size:13px;font-weight:700;margin:20px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--border);">Academic Year</h3>
+      <div class="form-row"><div class="form-group"><label>Current Academic Year</label>{{ form.current_academic_year }}</div><div class="form-group"><label>Current Term</label>{{ form.current_term }}</div></div>
+      <div class="form-row"><div class="form-group"><label>Term Start Date</label>{{ form.term_start_date }}</div><div class="form-group"><label>Term End Date</label>{{ form.term_end_date }}</div></div>
+      <div style="display:flex;gap:10px;margin-top:16px;"><button type="submit" class="btn-primary"><i class="fas fa-save"></i> Save Settings</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

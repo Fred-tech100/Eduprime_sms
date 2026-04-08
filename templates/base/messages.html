@@ -1,0 +1,11 @@
+{% if messages %}
+<div class="alert-container">
+  {% for message in messages %}
+  <div class="alert-toast alert-{{ message.tags }}">
+    <i class="fas fa-{% if 'success' in message.tags %}check-circle{% elif 'error' in message.tags %}exclamation-circle{% elif 'warning' in message.tags %}exclamation-triangle{% else %}info-circle{% endif %}"></i>
+    {{ message }}
+    <button onclick="this.parentElement.style.opacity='0';setTimeout(()=>this.parentElement.remove(),300)">&times;</button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

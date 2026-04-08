@@ -1,0 +1,86 @@
+{% extends "base/base.html" %}
+{% block title %}Finance{% endblock %}
+{% block page_title %}Finance Management{% endblock %}
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card green fade-in">
+    <div class="stat-header"><div class="stat-icon green"><i class="fas fa-money-bill-wave"></i></div></div>
+    <div class="stat-value">UGX {{ total_collected|floatformat:0 }}</div>
+    <div class="stat-label">Total Collected</div>
+    <div class="stat-sub">Collection Rate: <strong>{{ collection_pct }}%</strong></div>
+  </div>
+  <div class="stat-card blue fade-in">
+    <div class="stat-header"><div class="stat-icon blue"><i class="fas fa-bullseye"></i></div></div>
+    <div class="stat-value">UGX {{ total_expected|floatformat:0 }}</div>
+    <div class="stat-label">Total Expected</div>
+  </div>
+  <div class="stat-card red fade-in">
+    <div class="stat-header"><div class="stat-icon red"><i class="fas fa-exclamation-circle"></i></div></div>
+    <div class="stat-value">UGX {{ total_outstanding|floatformat:0 }}</div>
+    <div class="stat-label">Outstanding Balance</div>
+  </div>
+  <div class="stat-card gold fade-in">
+    <div class="stat-header"><div class="stat-icon gold"><i class="fas fa-receipt"></i></div></div>
+    <div class="stat-value">{{ recent_payments|length }}</div>
+    <div class="stat-label">Recent Transactions</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:20px;">
+  <div class="chart-card">
+    <div class="card-header"><div><div class="card-title">Monthly Collection Trend</div><div class="card-sub">UGX fee payments over time</div></div></div>
+    <canvas id="monthlyChart" height="200"></canvas>
+  </div>
+  <div class="chart-card">
+    <div class="card-header"><div><div class="card-title">Collection by Class</div></div></div>
+    <canvas id="classChart" height="200"></canvas>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1.5fr 1fr;gap:16px;">
+  <div class="chart-card">
+    <div class="card-header"><div class="card-title">Recent Payments</div><div style="display:flex;gap:8px;"><a href="{% url 'finance:record_payment' %}" class="btn-primary" style="padding:6px 14px;font-size:12px;"><i class="fas fa-plus"></i> Record Payment</a><a href="{% url 'finance:payments_list' %}" class="chip">View All</a></div></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Student</th><th>Amount</th><th>Method</th><th>Date</th><th>Receipt</th></tr></thead>
+        <tbody>
+          {% for p in recent_payments %}
+          <tr>
+            <td><strong>{{ p.student.full_name }}</strong><br><span style="font-size:11px;color:var(--text-muted);">{{ p.student.current_class }}</span></td>
+            <td style="color:var(--green);font-weight:700;">UGX {{ p.amount|floatformat:0 }}</td>
+            <td><span class="badge badge-primary">{{ p.get_payment_method_display }}</span></td>
+            <td style="font-size:12px;">{{ p.payment_date|date:"d M Y" }}</td>
+            <td><span class="badge badge-success">{{ p.receipt_number }}</span></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted);">No payments recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="card-header"><div class="card-title">Outstanding by Class</div></div>
+    {% for cs in class_stats %}
+    <div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:12.5px;">
+        <span style="font-weight:600;">{{ cs.name }}</span>
+        <span style="color:var(--red);">UGX {{ cs.outstanding|floatformat:0 }}</span>
+      </div>
+      <div style="height:6px;background:var(--hover);border-radius:6px;overflow:hidden;">
+        <div style="height:100%;background:var(--green);border-radius:6px;width:{% if cs.expected > 0 %}{{ cs.collected|floatformat:0|add:"0" }}{% else %}0{% endif %}%;max-width:100%;"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const labels = {{ chart_labels|safe }};
+const data = {{ chart_data|safe }};
+new Chart(document.getElementById('monthlyChart'),{type:'bar',data:{labels:labels.length?labels:['No data'],datasets:[{label:'UGX Collected',data:data.length?data:[0],backgroundColor:'rgba(22,163,74,0.8)',borderRadius:6}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(0,0,0,0.05)'}}}}});
+const cs = {{ class_stats|safe|default:"[]" }};
+if(cs.length){new Chart(document.getElementById('classChart'),{type:'doughnut',data:{labels:cs.map(c=>c.name),datasets:[{data:cs.map(c=>c.collected),backgroundColor:['#1E3A8A','#16A34A','#F59E0B','#DC2626','#7c3aed','#0891b2'],borderWidth:0}]},options:{cutout:'60%',responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}}}});}
+</script>
+{% endblock %}

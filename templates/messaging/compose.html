@@ -1,0 +1,45 @@
+{% extends "base/base.html" %}
+{% block title %}Compose Message{% endblock %}
+{% block page_title %}Compose Message{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h2>Compose Message</h2><p>Send a message to staff, students or parents</p></div>
+  <a href="{% url 'messaging:inbox' %}" class="btn-outline"><i class="fas fa-inbox"></i> Back to Inbox</a>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+  <div class="chart-card">
+    <form method="post" class="ajax-form">
+      {% csrf_token %}
+      <div class="form-group"><label>To *</label>
+        <select name="recipients" class="form-select" multiple required size="6" style="height:auto;">
+          {% regroup users by get_role_display as role_groups %}
+          {% for role_group in role_groups %}
+          <optgroup label="{{ role_group.grouper }}">
+            {% for user in role_group.list %}
+            <option value="{{ user.pk }}">{{ user.get_full_name }} ({{ user.email }})</option>
+            {% endfor %}
+          </optgroup>
+          {% endfor %}
+        </select>
+        <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">Hold Ctrl/Cmd to select multiple recipients</p>
+      </div>
+      <div class="form-group"><label>Subject *</label><input type="text" name="subject" class="form-control" required placeholder="Message subject..."></div>
+      <div class="form-group"><label>Message *</label><textarea name="body" class="form-control" rows="6" required placeholder="Write your message here..."></textarea></div>
+      <div style="display:flex;gap:10px;margin-top:8px;">
+        <button type="submit" class="btn-primary" style="flex:1;justify-content:center;"><i class="fas fa-paper-plane"></i> Send Message</button>
+        <a href="{% url 'messaging:inbox' %}" class="btn-outline">Cancel</a>
+      </div>
+    </form>
+  </div>
+  <div class="chart-card">
+    <div class="card-title" style="margin-bottom:14px;">Tips</div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div style="padding:10px 12px;background:rgba(30,58,138,0.06);border:1px solid rgba(30,58,138,0.15);border-radius:10px;font-size:12.5px;"><i class="fas fa-users" style="color:var(--primary);margin-right:6px;"></i>Hold <strong>Ctrl</strong> (Windows) or <strong>Cmd</strong> (Mac) to select multiple recipients.</div>
+      <div style="padding:10px 12px;background:rgba(22,163,74,0.06);border:1px solid rgba(22,163,74,0.15);border-radius:10px;font-size:12.5px;"><i class="fas fa-bell" style="color:var(--green);margin-right:6px;"></i>Recipients will see a notification badge in their inbox.</div>
+      <div style="padding:10px 12px;background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.15);border-radius:10px;font-size:12.5px;"><i class="fas fa-mobile-alt" style="color:var(--gold);margin-right:6px;"></i>For urgent messages to parents, use <strong>SMS Notifications</strong> instead.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

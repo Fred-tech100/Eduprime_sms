@@ -1,0 +1,126 @@
+{% extends "base/base.html" %}
+{% block title %}Attendance Report{% endblock %}
+{% block page_title %}Attendance Report{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h2>Attendance Report</h2><p>Detailed per-student attendance summary</p></div>
+  <div style="display:flex;gap:10px;">
+    <button class="btn-outline" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+    <a href="?{{ request.GET.urlencode }}&export=csv" class="btn-outline"><i class="fas fa-download"></i> Export CSV</a>
+  </div>
+</div>
+
+<!-- FILTERS -->
+<div class="chart-card" style="padding:16px 20px;margin-bottom:16px;">
+  <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+    <div class="form-group" style="margin-bottom:0;flex:1;min-width:160px;">
+      <label>Class / Stream</label>
+      <select name="stream" class="form-select">
+        <option value="">All Streams</option>
+        {% for s in streams %}<option value="{{ s.pk }}" {% if request.GET.stream == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.full_name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group" style="margin-bottom:0;">
+      <label>From Date</label>
+      <input type="date" name="start" class="form-control" value="{{ request.GET.start }}">
+    </div>
+    <div class="form-group" style="margin-bottom:0;">
+      <label>To Date</label>
+      <input type="date" name="end" class="form-control" value="{{ request.GET.end }}">
+    </div>
+    <button type="submit" class="btn-primary" style="align-self:flex-end;"><i class="fas fa-filter"></i> Filter</button>
+    <a href="{% url 'attendance:report' %}" class="btn-outline" style="align-self:flex-end;">Clear</a>
+  </form>
+</div>
+
+{% if summary %}
+<!-- SUMMARY TABLE -->
+<div class="chart-card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Attendance Summary</div>
+      <div class="card-sub">{{ summary|length }} student{{ summary|length|pluralize }} found</div>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Admission No.</th>
+          <th style="text-align:center;">Total Days</th>
+          <th style="text-align:center;">Present</th>
+          <th style="text-align:center;">Absent</th>
+          <th style="text-align:center;">Late</th>
+          <th style="text-align:center;">Rate</th>
+          <th style="text-align:center;">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in summary %}
+        {% with rate=row.present|floatformat:0 %}
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#7c3aed);display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:700;flex-shrink:0;">
+                {{ row.student__user__first_name|slice:":1" }}{{ row.student__user__last_name|slice:":1" }}
+              </div>
+              <strong>{{ row.student__user__first_name }} {{ row.student__user__last_name }}</strong>
+            </div>
+          </td>
+          <td><span class="badge badge-primary" style="font-family:monospace;">{{ row.student__admission_number }}</span></td>
+          <td style="text-align:center;font-weight:600;">{{ row.total }}</td>
+          <td style="text-align:center;color:var(--green);font-weight:700;">{{ row.present }}</td>
+          <td style="text-align:center;color:var(--red);font-weight:700;">{{ row.absent }}</td>
+          <td style="text-align:center;color:var(--gold);font-weight:600;">{{ row.late }}</td>
+          <td style="text-align:center;">
+            {% if row.total > 0 %}
+            {% with pct=row.present|floatformat:0 %}
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="flex:1;height:6px;background:var(--hover);border-radius:6px;overflow:hidden;">
+                <div style="height:100%;border-radius:6px;
+                  background:{% if row.present >= row.total|floatformat:0|add:"0" %}var(--green){% else %}var(--red){% endif %};
+                  width:{{ row.present|floatformat:0 }}%;"></div>
+              </div>
+              <span style="font-size:12px;font-weight:700;min-width:36px;text-align:right;
+                color:{% if row.present >= 80 %}var(--green){% elif row.present >= 60 %}var(--gold){% else %}var(--red){% endif %};">
+                {% widthratio row.present row.total 100 %}%
+              </span>
+            </div>
+            {% endwith %}
+            {% else %}—{% endif %}
+          </td>
+          <td style="text-align:center;">
+            {% with pct=row.present|floatformat:0 %}
+            {% if row.total > 0 %}
+              {% widthratio row.present row.total 100 as att_pct %}
+              {% if att_pct|add:"0" >= 90 %}
+                <span class="badge badge-success">Excellent</span>
+              {% elif att_pct|add:"0" >= 75 %}
+                <span class="badge badge-primary">Good</span>
+              {% elif att_pct|add:"0" >= 60 %}
+                <span class="badge badge-warning">Fair</span>
+              {% else %}
+                <span class="badge badge-danger">Poor</span>
+              {% endif %}
+            {% else %}
+              <span class="badge" style="background:var(--hover);color:var(--text-muted);">No data</span>
+            {% endif %}
+            {% endwith %}
+          </td>
+        </tr>
+        {% endwith %} 
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endfor %} 
+<div class="chart-card" style="text-align:center;padding:60px;">
+  <i class="fas fa-calendar-times" style="font-size:56px;color:var(--text-muted);margin-bottom:16px;display:block;opacity:0.3;"></i>
+  <h3 style="font-size:18px;font-weight:700;margin-bottom:8px;">No attendance data found</h3>
+  <p style="color:var(--text-muted);margin-bottom:20px;">Use the filters above to narrow your search, or start marking attendance.</p>
+  <a href="{% url 'attendance:dashboard' %}" class="btn-primary"><i class="fas fa-calendar-check"></i> Mark Attendance</a>
+</div>
+{% endif %}
+{% endblock %}

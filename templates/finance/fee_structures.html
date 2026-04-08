@@ -1,0 +1,119 @@
+{% extends "base/base.html" %}
+{% block title %}Fee Structures{% endblock %}
+{% block page_title %}Fee Structures{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h2>Fee Structures</h2><p>Manage fee amounts per class, term, and category</p></div>
+  <button class="btn-primary" onclick="document.getElementById('addFeeModal').style.display='flex'">
+    <i class="fas fa-plus"></i> Add Fee Structure
+  </button>
+</div>
+
+<!-- FEE STRUCTURES TABLE -->
+<div class="chart-card" style="margin-bottom:20px;">
+  <div class="card-header">
+    <div><div class="card-title">Current Fee Structures</div><div class="card-sub">{{ structures|length }} structure{{ structures|length|pluralize }} configured</div></div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Class Level</th>
+          <th>Fee Category</th>
+          <th>Academic Year</th>
+          <th>Term</th>
+          <th>Amount (UGX)</th>
+          <th>Due Date</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% regroup structures by class_level as level_groups %}
+        {% for level_group in level_groups %}
+          {% for structure in level_group.list %}
+          <tr>
+            {% if forloop.first %}
+            <td rowspan="{{ level_group.list|length }}" style="font-weight:700;font-size:14px;color:var(--primary);vertical-align:middle;background:rgba(30,58,138,0.03);">
+              {{ structure.class_level.name }}
+            </td>
+            {% endif %}
+            <td>
+              <span style="font-size:13px;font-weight:600;">{{ structure.fee_category.name }}</span>
+              {% if structure.fee_category.is_mandatory %}<span class="badge badge-danger" style="font-size:9px;margin-left:5px;">Required</span>{% endif %}
+            </td>
+            <td style="font-size:12.5px;">{{ structure.academic_year }}</td>
+            <td style="font-size:12.5px;">{% if structure.term %}{{ structure.term }}{% else %}<span style="color:var(--text-muted);">All Terms</span>{% endif %}</td>
+            <td><span style="font-size:14px;font-weight:700;color:var(--green);">{{ structure.amount|floatformat:0 }}</span></td>
+            <td style="font-size:12px;color:var(--text-muted);">{% if structure.due_date %}{{ structure.due_date|date:"d M Y" }}{% else %}&mdash;{% endif %}</td>
+            <td>{% if structure.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-danger">Inactive</span>{% endif %}</td>
+            <td style="white-space:nowrap;">
+              <button class="btn-outline" style="padding:5px 10px;font-size:11px;"><i class="fas fa-edit"></i></button>
+              <button class="btn-outline" style="padding:5px 10px;font-size:11px;color:var(--red);" onclick="return confirm('Delete this fee structure?')"><i class="fas fa-trash"></i></button>
+            </td>
+          </tr>
+          {% endfor %}
+        {% empty %}
+        <tr>
+          <td colspan="8" style="text-align:center;padding:60px;color:var(--text-muted);">
+            <i class="fas fa-money-bill-wave" style="font-size:48px;display:block;margin-bottom:12px;opacity:0.3;"></i>
+            <p style="font-size:14px;font-weight:600;margin-bottom:8px;">No fee structures defined yet</p>
+            <button class="btn-primary" onclick="document.getElementById('addFeeModal').style.display='flex'"><i class="fas fa-plus"></i> Create First Structure</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- FEE CATEGORIES OVERVIEW -->
+{% if structures %}
+<div class="chart-card">
+  <div class="card-header"><div class="card-title">Fee Categories Summary</div></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;">
+    {% regroup structures by fee_category as cat_groups %}
+    {% for cat_group in cat_groups %}
+    <div style="padding:14px;background:var(--hover);border-radius:12px;border:1px solid var(--border);">
+      <div style="font-size:13px;font-weight:700;margin-bottom:4px;">{{ cat_group.grouper.name }}</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">{{ cat_group.list|length }} class{{ cat_group.list|length|pluralize:"es" }}</div>
+      <div style="font-size:18px;font-weight:800;font-family:'Fraunces',serif;color:var(--primary);">
+        UGX {% with total=0 %}{% for s in cat_group.list %}{{ s.amount|floatformat:0 }}{% endfor %}{% endwith %}
+      </div>
+      {% if cat_group.grouper.is_mandatory %}<span class="badge badge-danger" style="font-size:9px;margin-top:6px;display:inline-block;">Mandatory</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- ADD FEE STRUCTURE MODAL -->
+<div id="addFeeModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:500;align-items:center;justify-content:center;padding:20px;" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:var(--bg-card);border-radius:20px;padding:32px;width:100%;max-width:540px;box-shadow:var(--shadow-md);max-height:90vh;overflow-y:auto;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+      <div><h3 style="font-size:18px;font-weight:700;">Add Fee Structure</h3><p style="font-size:12px;color:var(--text-muted);margin-top:2px;">Define fee amounts per class level</p></div>
+      <button onclick="document.getElementById('addFeeModal').style.display='none'" style="background:none;border:none;cursor:pointer;font-size:22px;color:var(--text-muted);">&times;</button>
+    </div>
+    <form method="post" class="ajax-form">
+      {% csrf_token %}
+      <div class="form-row">
+        <div class="form-group"><label>Class Level *</label>{{ form.class_level }}{% if form.class_level.errors %}<p style="color:var(--red);font-size:12px;margin-top:4px;">{{ form.class_level.errors.0 }}</p>{% endif %}</div>
+        <div class="form-group"><label>Fee Category *</label>{{ form.fee_category }}{% if form.fee_category.errors %}<p style="color:var(--red);font-size:12px;margin-top:4px;">{{ form.fee_category.errors.0 }}</p>{% endif %}</div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Academic Year *</label>{{ form.academic_year }}</div>
+        <div class="form-group"><label>Term (optional)</label>{{ form.term }}<p style="font-size:11px;color:var(--text-muted);margin-top:3px;">Leave blank for all terms</p></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Amount (UGX) *</label>{{ form.amount }}</div>
+        <div class="form-group"><label>Due Date</label>{{ form.due_date }}</div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:16px;">
+        <button type="submit" class="btn-primary" style="flex:1;justify-content:center;"><i class="fas fa-save"></i> Save Structure</button>
+        <button type="button" class="btn-outline" onclick="document.getElementById('addFeeModal').style.display='none'">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

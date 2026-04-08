@@ -1,0 +1,159 @@
+{% extends "base/base.html" %}
+{% block title %}{{ student.full_name }} — Health{% endblock %}
+{% block page_title %}Health Record{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>{{ student.full_name }}</h2>
+    <p>{{ student.admission_number }} &middot; {{ student.current_class }} &middot; Health &amp; Medical Record</p>
+  </div>
+  <div style="display:flex;gap:10px;">
+    <a href="{% url 'academics:student_detail' student.pk %}" class="btn-outline"><i class="fas fa-user"></i> Profile</a>
+    <a href="{% url 'health:sick_bay_log' %}" class="btn-outline"><i class="fas fa-hospital"></i> Sick Bay Log</a>
+  </div>
+</div>
+
+{% if created %}
+<div style="padding:12px 16px;background:rgba(30,58,138,0.07);border:1px solid rgba(30,58,138,0.2);border-radius:10px;margin-bottom:16px;font-size:13px;">
+  <i class="fas fa-info-circle" style="color:var(--primary);margin-right:6px;"></i>
+  A new health record has been created for <strong>{{ student.full_name }}</strong>. Please fill in the details below.
+</div>
+{% endif %}
+
+<div style="display:grid;grid-template-columns:1.5fr 1fr;gap:20px;">
+
+  <!-- MAIN HEALTH FORM -->
+  <div style="display:flex;flex-direction:column;gap:16px;">
+    <form method="post" class="ajax-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="update_record">
+
+      <!-- Vital Stats -->
+      <div class="chart-card">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+          <div style="width:34px;height:34px;background:linear-gradient(135deg,var(--red),#f43f5e);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;"><i class="fas fa-heartbeat"></i></div>
+          <div><h3 style="font-size:14px;font-weight:700;">Vital Statistics</h3></div>
+        </div>
+        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr;">
+          <div class="form-group"><label>Blood Group</label>{{ form.blood_group }}</div>
+          <div class="form-group"><label>Height (cm)</label>{{ form.height_cm }}</div>
+          <div class="form-group"><label>Weight (kg)</label>{{ form.weight_kg }}</div>
+        </div>
+      </div>
+
+      <!-- Medical History -->
+      <div class="chart-card">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+          <div style="width:34px;height:34px;background:linear-gradient(135deg,var(--gold),#f97316);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;"><i class="fas fa-file-medical-alt"></i></div>
+          <div><h3 style="font-size:14px;font-weight:700;">Medical History</h3></div>
+        </div>
+        <div class="form-group"><label>Known Allergies</label>{{ form.allergies }}</div>
+        <div class="form-group"><label>Chronic Conditions</label>{{ form.chronic_conditions }}</div>
+        <div class="form-group"><label>Disabilities</label>{{ form.disabilities }}</div>
+        <div class="form-group"><label>Vaccination Status</label>{{ form.vaccination_status }}</div>
+      </div>
+
+      <!-- Insurance & Doctor -->
+      <div class="chart-card">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+          <div style="width:34px;height:34px;background:linear-gradient(135deg,var(--green),var(--green-light));border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;"><i class="fas fa-shield-alt"></i></div>
+          <div><h3 style="font-size:14px;font-weight:700;">Insurance &amp; Doctor</h3></div>
+        </div>
+        <div class="form-group"><label>Medical Insurance Provider</label>{{ form.medical_insurance }}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Family Doctor</label>{{ form.doctor_name }}</div>
+          <div class="form-group"><label>Doctor's Phone</label>{{ form.doctor_phone }}</div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primary" style="width:100%;justify-content:center;padding:12px;">
+        <i class="fas fa-save"></i> Save Health Record
+      </button>
+    </form>
+  </div>
+
+  <!-- RIGHT: VACCINATIONS + SICK BAY HISTORY -->
+  <div style="display:flex;flex-direction:column;gap:16px;">
+
+    <!-- Student Card -->
+    <div class="chart-card" style="text-align:center;padding:20px;">
+      <div style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#7c3aed);display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;font-weight:700;margin:0 auto 12px;">{{ student.user.first_name|slice:":1" }}{{ student.user.last_name|slice:":1" }}</div>
+      <h3 style="font-size:16px;font-weight:700;">{{ student.full_name }}</h3>
+      <p style="font-size:12px;color:var(--text-muted);margin-top:3px;">{{ student.current_class }}</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px;">
+        {% if record.blood_group %}<div style="background:rgba(220,38,38,0.08);border-radius:8px;padding:8px;"><div style="font-size:14px;font-weight:800;color:var(--red);">{{ record.blood_group }}</div><div style="font-size:10px;color:var(--text-muted);">Blood Group</div></div>{% endif %}
+        {% if record.height_cm %}<div style="background:rgba(30,58,138,0.06);border-radius:8px;padding:8px;"><div style="font-size:14px;font-weight:800;color:var(--primary);">{{ record.height_cm }}cm</div><div style="font-size:10px;color:var(--text-muted);">Height</div></div>{% endif %}
+        {% if record.weight_kg %}<div style="background:rgba(22,163,74,0.06);border-radius:8px;padding:8px;"><div style="font-size:14px;font-weight:800;color:var(--green);">{{ record.weight_kg }}kg</div><div style="font-size:10px;color:var(--text-muted);">Weight</div></div>{% endif %}
+      </div>
+      {% if record.allergies %}
+      <div style="margin-top:10px;padding:8px 10px;background:rgba(220,38,38,0.07);border:1px solid rgba(220,38,38,0.15);border-radius:8px;font-size:12px;color:var(--red);text-align:left;">
+        <i class="fas fa-exclamation-triangle" style="margin-right:5px;"></i><strong>Allergy alert:</strong> {{ record.allergies|truncatechars:80 }}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Vaccinations -->
+    <div class="chart-card">
+      <div class="card-header">
+        <div><div class="card-title">Vaccinations</div></div>
+        <button class="chip" onclick="document.getElementById('vacModal').style.display='flex'"><i class="fas fa-plus"></i> Add</button>
+      </div>
+      {% for vac in vaccinations %}
+      <div style="padding:9px 0;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+        <div>
+          <strong style="font-size:13px;">{{ vac.vaccine_name }}</strong>
+          {% if vac.dose %}<span class="badge badge-primary" style="font-size:9px;margin-left:4px;">{{ vac.dose }}</span>{% endif %}
+          <br><span style="font-size:11.5px;color:var(--text-muted);">{{ vac.date_given|date:"d M Y" }}</span>
+          {% if vac.administered_by %}<span style="font-size:11px;color:var(--text-muted);"> &middot; {{ vac.administered_by }}</span>{% endif %}
+        </div>
+        {% if vac.next_due_date %}
+        <div style="text-align:right;font-size:11px;color:var(--text-muted);">Next due:<br><strong>{{ vac.next_due_date|date:"d M Y" }}</strong></div>
+        {% endif %}
+      </div>
+      {% empty %}
+      <p style="color:var(--text-muted);font-size:13px;padding:12px 0;">No vaccination records.</p>
+      {% endfor %}
+    </div>
+
+    <!-- Sick Bay History -->
+    <div class="chart-card">
+      <div class="card-header"><div><div class="card-title">Sick Bay History</div></div><a href="{% url 'health:sick_bay_log' %}" class="chip">All Logs</a></div>
+      {% for visit in sick_history %}
+      <div style="padding:9px 0;border-bottom:1px solid var(--border);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span style="font-size:12.5px;font-weight:600;">{{ visit.complaint|truncatechars:45 }}</span>
+          <span class="badge {% if visit.outcome == 'referred' %}badge-danger{% elif visit.outcome == 'sent_home' %}badge-warning{% else %}badge-success{% endif %}" style="font-size:9px;white-space:nowrap;">{{ visit.get_outcome_display }}</span>
+        </div>
+        <span style="font-size:11px;color:var(--text-muted);">{{ visit.visit_date|date:"d M Y" }}</span>
+        {% if visit.temperature %}<span style="font-size:11px;color:var(--text-muted);"> &middot; {{ visit.temperature }}&deg;C</span>{% endif %}
+      </div>
+      {% empty %}
+      <p style="color:var(--text-muted);font-size:13px;padding:12px 0;">No sick bay visits on record.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- ADD VACCINATION MODAL -->
+<div id="vacModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:500;align-items:center;justify-content:center;padding:20px;" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:var(--bg-card);border-radius:20px;padding:28px;width:100%;max-width:460px;box-shadow:var(--shadow-md);">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+      <h3 style="font-size:17px;font-weight:700;">Add Vaccination Record</h3>
+      <button onclick="document.getElementById('vacModal').style.display='none'" style="background:none;border:none;cursor:pointer;font-size:22px;color:var(--text-muted);">&times;</button>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_vaccination">
+      <div class="form-row"><div class="form-group"><label>Vaccine Name *</label>{{ vac_form.vaccine_name }}</div><div class="form-group"><label>Dose</label>{{ vac_form.dose }}</div></div>
+      <div class="form-row"><div class="form-group"><label>Date Given *</label>{{ vac_form.date_given }}</div><div class="form-group"><label>Next Due Date</label>{{ vac_form.next_due_date }}</div></div>
+      <div class="form-group"><label>Administered By</label>{{ vac_form.administered_by }}</div>
+      <div class="form-group"><label>Notes</label>{{ vac_form.notes }}</div>
+      <div style="display:flex;gap:10px;margin-top:12px;">
+        <button type="submit" class="btn-primary" style="flex:1;justify-content:center;"><i class="fas fa-save"></i> Save</button>
+        <button type="button" class="btn-outline" onclick="document.getElementById('vacModal').style.display='none'">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

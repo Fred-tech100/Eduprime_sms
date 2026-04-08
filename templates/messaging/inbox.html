@@ -1,0 +1,22 @@
+{% extends "base/base.html" %}
+{% block title %}Inbox{% endblock %}
+{% block page_title %}Messages{% endblock %}
+{% block content %}
+<div class="page-header"><div><h2>Inbox</h2><p>{{ messages|length }} message(s)</p></div><a href="{% url 'messaging:compose' %}" class="btn-primary"><i class="fas fa-pen"></i> Compose</a></div>
+<div class="chart-card">
+  {% for msg in messages %}
+  <div style="padding:14px;border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:flex-start;cursor:pointer;" onclick="this.querySelector('.msg-body').classList.toggle('hidden')">
+    <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#7c3aed);display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;font-weight:700;flex-shrink:0;">{{ msg.sender.first_name|slice:":1" }}{{ msg.sender.last_name|slice:":1" }}</div>
+    <div style="flex:1;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:13px;">{{ msg.subject }}</strong>
+        <span style="font-size:11px;color:var(--text-muted);">{{ msg.sent_at|timesince }} ago</span>
+      </div>
+      <div style="font-size:12px;color:var(--text-muted);">From: {{ msg.sender.get_full_name }}</div>
+      <div class="msg-body hidden" style="margin-top:8px;font-size:13px;line-height:1.6;padding:10px;background:var(--hover);border-radius:8px;">{{ msg.body }}</div>
+    </div>
+  </div>
+  {% empty %}<div style="text-align:center;padding:48px;color:var(--text-muted);"><i class="fas fa-inbox" style="font-size:48px;display:block;margin-bottom:12px;"></i>Your inbox is empty.</div>{% endfor %}
+</div>
+<style>.hidden{display:none!important;}</style>
+{% endblock %}

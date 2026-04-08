@@ -1,0 +1,116 @@
+{% extends "base/base.html" %}
+{% block title %}Payments{% endblock %}
+{% block page_title %}Payment Records{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h2>Payment Records</h2><p>All fee payments received</p></div>
+  <div style="display:flex;gap:10px;">
+    <a href="?{{ request.GET.urlencode }}&export=csv" class="btn-outline"><i class="fas fa-download"></i> Export</a>
+    <a href="{% url 'finance:record_payment' %}" class="btn-primary"><i class="fas fa-plus"></i> Record Payment</a>
+  </div>
+</div>
+
+<!-- SEARCH / FILTER BAR -->
+<div class="chart-card" style="padding:14px 20px;margin-bottom:16px;">
+  <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+    <div class="form-group" style="margin-bottom:0;flex:1;min-width:180px;">
+      <label>Search</label>
+      <div class="search-box"><i class="fas fa-search"></i><input type="text" name="q" value="{{ search }}" placeholder="Name, receipt number..."></div>
+    </div>
+    <div class="form-group" style="margin-bottom:0;">
+      <label>Method</label>
+      <select name="method" class="form-select" style="width:150px;">
+        <option value="">All Methods</option>
+        <option value="cash" {% if request.GET.method == 'cash' %}selected{% endif %}>Cash</option>
+        <option value="mobile_money" {% if request.GET.method == 'mobile_money' %}selected{% endif %}>Mobile Money</option>
+        <option value="bank_transfer" {% if request.GET.method == 'bank_transfer' %}selected{% endif %}>Bank Transfer</option>
+        <option value="cheque" {% if request.GET.method == 'cheque' %}selected{% endif %}>Cheque</option>
+      </select>
+    </div>
+    <div class="form-group" style="margin-bottom:0;">
+      <label>From</label>
+      <input type="date" name="from_date" class="form-control" value="{{ request.GET.from_date }}">
+    </div>
+    <div class="form-group" style="margin-bottom:0;">
+      <label>To</label>
+      <input type="date" name="to_date" class="form-control" value="{{ request.GET.to_date }}">
+    </div>
+    <button type="submit" class="btn-primary" style="align-self:flex-end;"><i class="fas fa-filter"></i> Filter</button>
+    <a href="{% url 'finance:payments_list' %}" class="btn-outline" style="align-self:flex-end;">Clear</a>
+  </form>
+</div>
+
+<div class="chart-card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Receipt No.</th>
+          <th>Student</th>
+          <th>Class</th>
+          <th>Amount (UGX)</th>
+          <th>Method</th>
+          <th>Date</th>
+          <th>Received By</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for payment in payments %}
+        <tr>
+          <td>
+            <span style="font-family:monospace;font-size:12px;font-weight:700;color:var(--primary);">{{ payment.receipt_number }}</span>
+          </td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#7c3aed);display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;font-weight:700;flex-shrink:0;">
+                {{ payment.student.user.first_name|slice:":1" }}{{ payment.student.user.last_name|slice:":1" }}
+              </div>
+              <div>
+                <strong style="font-size:13px;">{{ payment.student.full_name }}</strong>
+                <br><span style="font-size:10.5px;color:var(--text-muted);">{{ payment.student.admission_number }}</span>
+              </div>
+            </div>
+          </td>
+          <td style="font-size:12.5px;color:var(--text-muted);">{{ payment.student.current_class }}</td>
+          <td>
+            <span style="font-size:14px;font-weight:700;color:var(--green);">{{ payment.amount|floatformat:0 }}</span>
+          </td>
+          <td>
+            <span class="badge {% if payment.payment_method == 'cash' %}badge-success{% elif payment.payment_method == 'mobile_money' %}badge-primary{% else %}badge-warning{% endif %}">
+              {{ payment.get_payment_method_display }}
+            </span>
+          </td>
+          <td style="font-size:12.5px;">{{ payment.payment_date|date:"d M Y" }}</td>
+          <td style="font-size:12px;color:var(--text-muted);">
+            {% if payment.received_by %}{{ payment.received_by.get_short_name }}{% else %}&mdash;{% endif %}
+          </td>
+          <td>
+            <span class="badge {% if payment.status == 'completed' %}badge-success{% elif payment.status == 'pending' %}badge-warning{% else %}badge-danger{% endif %}">
+              {{ payment.get_status_display }}
+            </span>
+          </td>
+          <td style="white-space:nowrap;">
+            <a href="{% url 'finance:student_account' payment.student.pk %}" class="btn-outline" style="padding:5px 10px;font-size:11px;" title="Student Account">
+              <i class="fas fa-wallet"></i>
+            </a>
+            <button class="btn-outline" style="padding:5px 10px;font-size:11px;" title="Print Receipt" onclick="window.open('{% url 'finance:payments_list' %}?receipt={{ payment.pk }}','_blank')">
+              <i class="fas fa-print"></i>
+            </button>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="9" style="text-align:center;padding:60px;color:var(--text-muted);">
+            <i class="fas fa-receipt" style="font-size:40px;display:block;margin-bottom:12px;opacity:0.3;"></i>
+            {% if search %}No payments matching &ldquo;{{ search }}&rdquo;.{% else %}No payments recorded yet.{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

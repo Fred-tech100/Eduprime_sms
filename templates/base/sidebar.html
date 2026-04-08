@@ -1,0 +1,99 @@
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-logo">
+      {% if current_school and current_school.logo %}
+        <img src="{{ current_school.logo.url }}" alt="Logo" class="brand-icon-img">
+      {% else %}
+        <div class="brand-icon">🏫</div>
+      {% endif %}
+      <div class="brand-text">
+        <h2>EduPrime</h2>
+        <span>School Management</span>
+      </div>
+    </div>
+  </div>
+
+  {% if current_school %}
+  <div class="school-badge">
+    <div class="school-avatar">{{ current_school.short_name|default:current_school.name|slice:":2"|upper }}</div>
+    <div class="school-info">
+      <h4>{{ current_school.name|truncatechars:22 }}</h4>
+      <span>{{ current_school.get_school_type_display }} · Term {{ current_school.current_term }}</span>
+    </div>
+  </div>
+  {% endif %}
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Overview</div>
+    <a class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'schools:dashboard' %}">
+      <i class="fas fa-chart-pie"></i> Dashboard
+    </a>
+    <a class="nav-item {% if 'analytics' in request.path %}active{% endif %}" href="{% url 'analytics:dashboard' %}">
+      <i class="fas fa-chart-line"></i> Analytics
+    </a>
+
+    <div class="nav-section-label">Academics</div>
+    <a class="nav-item {% if 'students' in request.path %}active{% endif %}" href="{% url 'academics:students_list' %}">
+      <i class="fas fa-users"></i> Students
+      {% if quick_stats.total_students %}<span class="nav-badge green">{{ quick_stats.total_students }}</span>{% endif %}
+    </a>
+    <a class="nav-item {% if 'teachers' in request.path %}active{% endif %}" href="{% url 'academics:teachers_list' %}">
+      <i class="fas fa-chalkboard-teacher"></i> Teachers
+    </a>
+    <a class="nav-item {% if 'subjects' in request.path %}active{% endif %}" href="{% url 'academics:subjects_list' %}">
+      <i class="fas fa-book-open"></i> Subjects
+    </a>
+    <a class="nav-item {% if 'streams' in request.path %}active{% endif %}" href="{% url 'academics:streams_list' %}">
+      <i class="fas fa-graduation-cap"></i> Classes & Streams
+    </a>
+    <a class="nav-item {% if 'exams' in request.path and 'report' not in request.path %}active{% endif %}" href="{% url 'academics:exams_list' %}">
+      <i class="fas fa-file-alt"></i> Exams & Results
+    </a>
+    <a class="nav-item {% if 'reports' in request.path %}active{% endif %}" href="{% url 'reports:list' %}">
+      <i class="fas fa-file-pdf"></i> Report Cards
+    </a>
+    <a class="nav-item {% if 'timetable' in request.path %}active{% endif %}" href="{% url 'academics:timetable' %}">
+      <i class="fas fa-calendar-week"></i> Timetable
+    </a>
+
+    <div class="nav-section-label">Operations</div>
+    <a class="nav-item {% if 'attendance' in request.path %}active{% endif %}" href="{% url 'attendance:dashboard' %}">
+      <i class="fas fa-calendar-check"></i> Attendance
+    </a>
+    <a class="nav-item {% if 'finance' in request.path %}active{% endif %}" href="{% url 'finance:dashboard' %}">
+      <i class="fas fa-money-bill-wave"></i> Finance
+    </a>
+    <a class="nav-item {% if 'health' in request.path %}active{% endif %}" href="{% url 'health:dashboard' %}">
+      <i class="fas fa-heartbeat"></i> Health
+    </a>
+
+    <div class="nav-section-label">Communication</div>
+    <a class="nav-item {% if 'announcements' in request.path %}active{% endif %}" href="{% url 'schools:announcements' %}">
+      <i class="fas fa-bullhorn"></i> Announcements
+    </a>
+    <a class="nav-item {% if 'messaging' in request.path %}active{% endif %}" href="{% url 'messaging:inbox' %}">
+      <i class="fas fa-comments"></i> Messages
+    </a>
+
+    <div class="nav-section-label">System</div>
+    <a class="nav-item {% if 'settings' in request.path %}active{% endif %}" href="{% url 'schools:settings' %}">
+      <i class="fas fa-cog"></i> Settings
+    </a>
+    {% if request.user.is_super_admin %}
+    <a class="nav-item" href="{% url 'schools:super_admin_dashboard' %}">
+      <i class="fas fa-shield-alt"></i> Super Admin
+    </a>
+    {% endif %}
+    <a class="nav-item" href="/superadmin/">
+      <i class="fas fa-database"></i> Admin Panel
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-avatar">{{ request.user.first_name|slice:":1" }}{{ request.user.last_name|slice:":1" }}</div>
+    <div class="user-info">
+      <h4>{{ request.user.get_short_name }}</h4>
+      <span>{{ request.user.get_role_display }}</span>
+    </div>
+  </div>
+</aside>

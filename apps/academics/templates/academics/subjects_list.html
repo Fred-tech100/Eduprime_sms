@@ -1,0 +1,338 @@
+{% extends "base/base.html" %}
+{% block title %}Subjects{% endblock %}
+{% block page_title %}Subjects{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Subjects <span class="badge badge-primary">{{ subjects|length }}</span></h2>
+    <p>Manage subjects aligned to the Uganda NCDC curriculum</p>
+  </div>
+  <button class="btn-primary" onclick="document.getElementById('addSubjectModal').style.display='flex'">
+    <i class="fas fa-plus"></i> Add Subject
+  </button>
+</div>
+
+<!-- SUBJECT TYPE TABS -->
+<div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;">
+  <button class="chip active" onclick="filterByType('all',this)">
+    <i class="fas fa-th-large"></i> All <span class="badge badge-primary" style="margin-left:4px;font-size:9px;">{{ subjects|length }}</span>
+  </button>
+  <button class="chip" onclick="filterByType('core',this)">
+    <i class="fas fa-star"></i> Core / Compulsory
+  </button>
+  <button class="chip" onclick="filterByType('elective',this)">
+    <i class="fas fa-check-square"></i> Elective
+  </button>
+  <button class="chip" onclick="filterByType('subsidiary',this)">
+    <i class="fas fa-bookmark"></i> Subsidiary
+  </button>
+  <div style="margin-left:auto;">
+    <div class="search-box" style="width:240px;">
+      <i class="fas fa-search"></i>
+      <input type="text" id="subjectSearch" placeholder="Search subjects..." onkeyup="filterSubjects(this.value)">
+    </div>
+  </div>
+</div>
+
+{% if subjects %}
+<!-- SUBJECT CARDS GRID -->
+<div id="subjectsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:24px;">
+  {% for subject in subjects %}
+  <div class="chart-card subject-card fade-in"
+       data-type="{{ subject.subject_type }}"
+       data-name="{{ subject.name|lower }}"
+       style="padding:0;overflow:hidden;transition:transform 0.2s ease,box-shadow 0.2s ease;"
+       onmouseenter="this.style.transform='translateY(-2px)';this.style.boxShadow='var(--shadow-md)'"
+       onmouseleave="this.style.transform='';this.style.boxShadow=''">
+
+    <!-- Type-coloured top bar -->
+    <div style="height:5px;background:
+      {% if subject.subject_type == 'core' %}linear-gradient(90deg,var(--primary),var(--primary-light))
+      {% elif subject.subject_type == 'elective' %}linear-gradient(90deg,var(--gold),#f97316)
+      {% else %}linear-gradient(90deg,var(--green),var(--green-light))
+      {% endif %};"></div>
+
+    <div style="padding:18px;">
+      <!-- Header -->
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;gap:8px;">
+        <div style="flex:1;min-width:0;">
+          <h3 style="font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ subject.name }}</h3>
+          {% if subject.code %}
+          <span style="font-size:10px;color:var(--text-muted);font-family:monospace;background:var(--hover);
+            padding:2px 7px;border-radius:5px;margin-top:3px;display:inline-block;letter-spacing:0.5px;">{{ subject.code }}</span>
+          {% endif %}
+        </div>
+        <span class="badge {% if subject.subject_type == 'core' %}badge-primary{% elif subject.subject_type == 'elective' %}badge-warning{% else %}badge-success{% endif %}"
+              style="white-space:nowrap;flex-shrink:0;">
+          {{ subject.get_subject_type_display }}
+        </span>
+      </div>
+
+      {% if subject.description %}
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;line-height:1.55;">
+        {{ subject.description|truncatechars:90 }}
+      </p>
+      {% endif %}
+
+      <!-- Class levels taught -->
+      <div style="margin-bottom:12px;">
+        <p style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:5px;">
+          <i class="fas fa-graduation-cap" style="margin-right:4px;"></i>Taught in
+        </p>
+        {% if subject.class_levels.all %}
+        <div style="display:flex;flex-wrap:wrap;gap:5px;">
+          {% for level in subject.class_levels.all %}
+          <span class="badge badge-primary" style="font-size:10px;">{{ level.name }}</span>
+          {% endfor %}
+        </div>
+        {% else %}
+        <span style="font-size:12px;color:var(--text-muted);font-style:italic;">No class levels assigned</span>
+        {% endif %}
+      </div>
+
+      <!-- Teachers assigned -->
+      <div style="margin-bottom:14px;">
+        <p style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">
+          <i class="fas fa-chalkboard-teacher" style="margin-right:4px;"></i>Teachers
+        </p>
+        {% if subject.teachers.all %}
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          {% for teacher in subject.teachers.all|slice:":3" %}
+          <div style="display:flex;align-items:center;gap:5px;background:var(--hover);padding:4px 9px;border-radius:20px;">
+            <div style="width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--primary-light));
+              display:flex;align-items:center;justify-content:center;font-size:8px;color:#fff;font-weight:700;flex-shrink:0;">
+              {{ teacher.user.first_name|slice:":1" }}{{ teacher.user.last_name|slice:":1" }}
+            </div>
+            <span style="font-size:11.5px;font-weight:500;white-space:nowrap;">{{ teacher.full_name|truncatechars:16 }}</span>
+          </div>
+          {% endfor %}
+          {% if subject.teachers.count > 3 %}
+          <span class="badge badge-warning" style="font-size:10px;align-self:center;">+{{ subject.teachers.count|add:"-3" }} more</span>
+          {% endif %}
+        </div>
+        {% else %}
+        <div style="padding:7px 10px;background:rgba(220,38,38,0.06);border:1px solid rgba(220,38,38,0.15);border-radius:8px;">
+          <span style="font-size:12px;color:var(--red);"><i class="fas fa-exclamation-circle" style="margin-right:5px;"></i>No teacher assigned</span>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Action buttons -->
+      <div style="display:flex;gap:6px;padding-top:12px;border-top:1px solid var(--border);">
+        <button class="btn-outline" style="flex:1;padding:7px 0;font-size:12px;justify-content:center;"
+                onclick="openEditSubject('{{ subject.pk }}','{{ subject.name|escapejs }}','{{ subject.subject_type }}')">
+          <i class="fas fa-edit"></i> Edit
+        </button>
+        <a href="{% url 'academics:exams_list' %}?subject={{ subject.pk }}"
+           class="btn-outline" style="flex:1;padding:7px 0;font-size:12px;justify-content:center;text-decoration:none;">
+          <i class="fas fa-file-alt"></i> Results
+        </a>
+        {% if not subject.is_active %}
+        <span class="badge badge-danger" style="align-self:center;font-size:10px;">Inactive</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- SUBJECTS TABLE (compact overview) -->
+<div class="chart-card">
+  <div class="card-header">
+    <div><div class="card-title">Subjects Overview</div><div class="card-sub">All subjects with teacher and level mapping</div></div>
+    <button class="btn-outline" style="padding:6px 12px;font-size:12px;"><i class="fas fa-download"></i> Export</button>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Subject</th>
+          <th>Code</th>
+          <th>Type</th>
+          <th>Class Levels</th>
+          <th>Teachers</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for subject in subjects %}
+        <tr class="subject-row" data-type="{{ subject.subject_type }}" data-name="{{ subject.name|lower }}">
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:8px;height:32px;border-radius:4px;flex-shrink:0;
+                background:{% if subject.subject_type == 'core' %}var(--primary){% elif subject.subject_type == 'elective' %}var(--gold){% else %}var(--green){% endif %};"></div>
+              <strong>{{ subject.name }}</strong>
+            </div>
+          </td>
+          <td>
+            {% if subject.code %}
+            <span style="font-family:monospace;background:var(--hover);padding:2px 7px;border-radius:5px;font-size:12px;">{{ subject.code }}</span>
+            {% else %}&mdash;{% endif %}
+          </td>
+          <td>
+            <span class="badge {% if subject.subject_type == 'core' %}badge-primary{% elif subject.subject_type == 'elective' %}badge-warning{% else %}badge-success{% endif %}">
+              {{ subject.get_subject_type_display }}
+            </span>
+          </td>
+          <td>
+            <div style="display:flex;flex-wrap:wrap;gap:3px;">
+              {% for level in subject.class_levels.all %}
+              <span class="badge badge-primary" style="font-size:10px;">{{ level.name }}</span>
+              {% empty %}
+              <span style="font-size:12px;color:var(--text-muted);">None</span>
+              {% endfor %}
+            </div>
+          </td>
+          <td style="font-size:12.5px;">
+            {% for t in subject.teachers.all|slice:":2" %}{{ t.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+            {% if subject.teachers.count > 2 %} <span style="color:var(--text-muted);">+{{ subject.teachers.count|add:"-2" }}</span>{% endif %}
+            {% if not subject.teachers.all %}<span style="color:var(--text-muted);font-style:italic;">Unassigned</span>{% endif %}
+          </td>
+          <td>
+            {% if subject.is_active %}
+            <span class="badge badge-success">Active</span>
+            {% else %}
+            <span class="badge badge-danger">Inactive</span>
+            {% endif %}
+          </td>
+          <td style="white-space:nowrap;">
+            <button class="btn-outline" style="padding:5px 10px;font-size:11px;"
+                    onclick="openEditSubject('{{ subject.pk }}','{{ subject.name|escapejs }}','{{ subject.subject_type }}')">
+              <i class="fas fa-edit"></i>
+            </button>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-muted);">No subjects found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% else %}
+<!-- EMPTY STATE -->
+<div class="chart-card" style="text-align:center;padding:80px 40px;">
+  <i class="fas fa-book-open" style="font-size:64px;color:var(--text-muted);margin-bottom:20px;display:block;opacity:0.25;"></i>
+  <h3 style="font-size:20px;font-weight:700;margin-bottom:8px;">No subjects configured</h3>
+  <p style="color:var(--text-muted);max-width:380px;margin:0 auto 24px;line-height:1.6;">
+    Add subjects aligned to the Uganda NCDC curriculum to begin assigning them to classes and teachers.
+  </p>
+  <button class="btn-primary" onclick="document.getElementById('addSubjectModal').style.display='flex'">
+    <i class="fas fa-plus"></i> Add First Subject
+  </button>
+</div>
+{% endif %}
+
+<!-- ADD SUBJECT MODAL -->
+<div id="addSubjectModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:500;
+  align-items:center;justify-content:center;padding:20px;" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:var(--bg-card);border-radius:20px;padding:32px;width:100%;max-width:540px;box-shadow:var(--shadow-md);max-height:90vh;overflow-y:auto;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+      <div>
+        <h3 style="font-size:18px;font-weight:700;">Add New Subject</h3>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:2px;">Uganda NCDC curriculum</p>
+      </div>
+      <button onclick="document.getElementById('addSubjectModal').style.display='none'"
+              style="background:none;border:none;cursor:pointer;font-size:22px;color:var(--text-muted);">&times;</button>
+    </div>
+    <form method="post" action="{% url 'academics:subjects_list' %}" class="ajax-form">
+      {% csrf_token %}
+      <div class="form-row">
+        <div class="form-group">
+          <label>Subject Name *</label>
+          {{ form.name }}
+        </div>
+        <div class="form-group">
+          <label>Subject Code</label>
+          {{ form.code }}
+          <p style="font-size:11px;color:var(--text-muted);margin-top:3px;">e.g. MATH, ENG, BIO</p>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Subject Type *</label>
+        {{ form.subject_type }}
+        <p style="font-size:11px;color:var(--text-muted);margin-top:3px;">
+          Core = compulsory for all · Elective = chosen by student · Subsidiary = supporting subject
+        </p>
+      </div>
+      <div class="form-group">
+        <label>Class Levels (select all that apply)</label>
+        {{ form.class_levels }}
+      </div>
+      <div class="form-group">
+        <label>Description (optional)</label>
+        {{ form.description }}
+      </div>
+      <div style="display:flex;gap:10px;margin-top:20px;">
+        <button type="submit" class="btn-primary" style="flex:1;justify-content:center;">
+          <i class="fas fa-plus"></i> Add Subject
+        </button>
+        <button type="button" class="btn-outline"
+                onclick="document.getElementById('addSubjectModal').style.display='none'">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- EDIT SUBJECT MODAL (basic) -->
+<div id="editSubjectModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:500;
+  align-items:center;justify-content:center;padding:20px;" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:var(--bg-card);border-radius:20px;padding:32px;width:100%;max-width:440px;box-shadow:var(--shadow-md);">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+      <h3 style="font-size:18px;font-weight:700;" id="editSubjectTitle">Edit Subject</h3>
+      <button onclick="document.getElementById('editSubjectModal').style.display='none'"
+              style="background:none;border:none;cursor:pointer;font-size:22px;color:var(--text-muted);">&times;</button>
+    </div>
+    <p style="color:var(--text-muted);font-size:13px;margin-bottom:16px;">
+      To edit a subject, go to the Django admin panel or implement a dedicated edit URL.
+      <br><br>
+      <strong>Subject ID:</strong> <span id="editSubjectPk" style="font-family:monospace;color:var(--primary);"></span>
+    </p>
+    <div style="display:flex;gap:10px;">
+      <a id="editSubjectAdminLink" href="/superadmin/academics/subject/" class="btn-primary" style="flex:1;justify-content:center;" target="_blank">
+        <i class="fas fa-external-link-alt"></i> Open in Admin
+      </a>
+      <button class="btn-outline" onclick="document.getElementById('editSubjectModal').style.display='none'">Close</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Filter by type tab
+function filterByType(type, btn) {
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters(type, document.getElementById('subjectSearch').value);
+}
+
+// Filter by search text
+function filterSubjects(query) {
+  const activeChip = document.querySelector('.chip.active');
+  const activeType = activeChip ? activeChip.getAttribute('onclick').match(/'([^']+)'/)[1] : 'all';
+  applyFilters(activeType, query);
+}
+
+function applyFilters(type, query) {
+  const q = query.toLowerCase().trim();
+  document.querySelectorAll('.subject-card, .subject-row').forEach(el => {
+    const elType = el.dataset.type || '';
+    const elName = el.dataset.name || '';
+    const matchType  = type === 'all' || elType === type;
+    const matchQuery = !q || elName.includes(q);
+    el.style.display = (matchType && matchQuery) ? '' : 'none';
+  });
+}
+
+function openEditSubject(pk, name, type) {
+  document.getElementById('editSubjectTitle').textContent = 'Edit: ' + name;
+  document.getElementById('editSubjectPk').textContent = pk;
+  document.getElementById('editSubjectAdminLink').href = '/superadmin/academics/subject/' + pk + '/change/';
+  document.getElementById('editSubjectModal').style.display = 'flex';
+}
+</script>
+{% endblock %}

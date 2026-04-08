@@ -1,0 +1,265 @@
+{% extends "base/base.html" %}
+{% block title %}Classes & Streams{% endblock %}
+{% block page_title %}Classes & Streams{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Classes &amp; Streams</h2>
+    <p>Manage class levels and streams for {{ current_school.current_academic_year }}</p>
+  </div>
+  <button class="btn-primary" onclick="document.getElementById('addStreamModal').style.display='flex'">
+    <i class="fas fa-plus"></i> Add Stream
+  </button>
+</div>
+
+<!-- SUMMARY CARDS -->
+<div class="stats-grid" style="margin-bottom:24px;">
+  <div class="stat-card blue fade-in">
+    <div class="stat-header"><div class="stat-icon blue"><i class="fas fa-layer-group"></i></div></div>
+    <div class="stat-value">{{ streams|length }}</div>
+    <div class="stat-label">Total Streams</div>
+  </div>
+  <div class="stat-card green fade-in">
+    <div class="stat-header"><div class="stat-icon green"><i class="fas fa-users"></i></div></div>
+    <div class="stat-value">
+      {% with total=0 %}
+        {% for s in streams %}{% with total=total|add:s.student_count %}{% endwith %}{% endfor %}
+        {% for s in streams %}{{ s.student_count|add:0 }}{% if not forloop.last %}+{% endif %}{% endfor %}
+      {% endwith %}
+    </div>
+    <div class="stat-label">Total Students</div>
+    <div class="stat-sub">Across all streams</div>
+  </div>
+  <div class="stat-card gold fade-in">
+    <div class="stat-header"><div class="stat-icon gold"><i class="fas fa-chalkboard-teacher"></i></div></div>
+    <div class="stat-value">
+      {% with assigned=0 %}
+        {% for s in streams %}{% if s.class_teacher %}{% with assigned=assigned|add:1 %}{% endwith %}{% endif %}{% endfor %}
+        {% for s in streams %}{% if s.class_teacher %}1{% endif %}{% endfor %}
+      {% endwith %}
+    </div>
+    <div class="stat-label">Class Teachers Assigned</div>
+  </div>
+  <div class="stat-card red fade-in">
+    <div class="stat-header"><div class="stat-icon red"><i class="fas fa-exclamation-circle"></i></div></div>
+    <div class="stat-value">
+      {% for s in streams %}{% if s.student_count >= s.capacity %}1{% endif %}{% endfor %}
+    </div>
+    <div class="stat-label">Over Capacity</div>
+  </div>
+</div>
+
+<!-- STREAMS GROUPED BY CLASS LEVEL -->
+{% regroup streams by class_level as level_list %}
+
+{% if level_list %}
+  {% for level_group in level_list %}
+  <div style="margin-bottom:32px;">
+    <!-- Level heading -->
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+      <div style="width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--primary),var(--primary-light));
+        display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:14px;flex-shrink:0;">
+        {{ level_group.grouper.name }}
+      </div>
+      <div>
+        <h3 style="font-size:16px;font-weight:700;">{{ level_group.grouper.name }} &mdash; {{ level_group.grouper.get_level_type_display }}</h3>
+        <p style="font-size:12px;color:var(--text-muted);">
+          {{ level_group.list|length }} stream{{ level_group.list|length|pluralize }}
+          &middot;
+          {% with total_s=0 %}
+            {% for st in level_group.list %}{{ st.student_count }}{% if not forloop.last %} + {% endif %}{% endfor %}
+          {% endwith %}
+          students total
+        </p>
+      </div>
+    </div>
+
+    <!-- Stream cards grid -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;">
+      {% for stream in level_group.list %}
+      <div class="chart-card" style="padding:0;overflow:hidden;transition:transform 0.2s ease,box-shadow 0.2s ease;"
+           onmouseenter="this.style.transform='translateY(-3px)';this.style.boxShadow='var(--shadow-md)'"
+           onmouseleave="this.style.transform='';this.style.boxShadow=''">
+
+        <!-- Capacity colour stripe -->
+        <div style="height:4px;background:var(--border);position:relative;">
+          <div style="height:100%;transition:width 0.8s ease;
+            background:{% if stream.student_count >= stream.capacity %}linear-gradient(90deg,var(--red),#f43f5e){% elif stream.student_count >= stream.capacity|add:"-5" %}linear-gradient(90deg,var(--gold),#f97316){% else %}linear-gradient(90deg,var(--green),var(--green-light)){% endif %};
+            width:{% widthratio stream.student_count stream.capacity 100 %}%;max-width:100%;"></div>
+        </div>
+
+        <div style="padding:18px;">
+          <!-- Stream name + count -->
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;">
+            <div>
+              <h3 style="font-size:21px;font-weight:800;font-family:'Fraunces',serif;color:var(--primary);">
+                {{ stream.full_name }}
+              </h3>
+              <p style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">{{ stream.academic_year }}</p>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:24px;font-weight:800;font-family:'Fraunces',serif;
+                color:{% if stream.student_count >= stream.capacity %}var(--red){% else %}var(--green){% endif %};">
+                {{ stream.student_count }}
+              </div>
+              <div style="font-size:10px;color:var(--text-muted);font-weight:600;text-transform:uppercase;">
+                / {{ stream.capacity }} cap.
+              </div>
+            </div>
+          </div>
+
+          <!-- Enrollment progress bar -->
+          <div style="margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-bottom:4px;">
+              <span>Enrollment</span>
+              <span>{% widthratio stream.student_count stream.capacity 100 %}%</span>
+            </div>
+            <div style="height:7px;background:var(--hover);border-radius:6px;overflow:hidden;">
+              <div style="height:100%;border-radius:6px;transition:width 0.8s ease;
+                background:{% if stream.student_count >= stream.capacity %}linear-gradient(90deg,var(--red),#f43f5e){% elif stream.student_count >= stream.capacity|add:"-5" %}linear-gradient(90deg,var(--gold),#f97316){% else %}linear-gradient(90deg,var(--green),var(--green-light)){% endif %};
+                width:{% widthratio stream.student_count stream.capacity 100 %}%;max-width:100%;"></div>
+            </div>
+          </div>
+
+          <!-- Capacity status alert -->
+          {% if stream.student_count >= stream.capacity %}
+          <div style="padding:6px 10px;background:rgba(220,38,38,0.08);border:1px solid rgba(220,38,38,0.2);border-radius:8px;margin-bottom:12px;">
+            <span style="font-size:11.5px;color:var(--red);font-weight:600;"><i class="fas fa-exclamation-circle" style="margin-right:4px;"></i>Class is at full capacity</span>
+          </div>
+          {% endif %}
+
+          <!-- Class teacher -->
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;padding:9px 12px;background:var(--hover);border-radius:10px;">
+            <i class="fas fa-chalkboard-teacher" style="color:var(--primary);font-size:14px;width:16px;flex-shrink:0;"></i>
+            {% if stream.class_teacher %}
+            <div>
+              <span style="font-size:12.5px;font-weight:600;">{{ stream.class_teacher.full_name }}</span>
+              <br><span style="font-size:10.5px;color:var(--text-muted);">Class Teacher</span>
+            </div>
+            {% else %}
+            <span style="font-size:12px;color:var(--text-muted);font-style:italic;">No class teacher assigned</span>
+            {% endif %}
+          </div>
+
+          <!-- Action buttons -->
+          <div style="display:flex;gap:6px;">
+            <a href="{% url 'academics:students_list' %}?stream={{ stream.pk }}"
+               class="btn-primary" style="flex:1;padding:8px 0;font-size:12px;justify-content:center;">
+              <i class="fas fa-users"></i> Students
+            </a>
+            <a href="{% url 'academics:timetable' %}?stream={{ stream.pk }}"
+               class="btn-outline" style="padding:8px 12px;font-size:12px;" title="View Timetable">
+              <i class="fas fa-calendar-week"></i>
+            </a>
+            <a href="{% url 'attendance:mark_attendance' stream.pk %}"
+               class="btn-outline" style="padding:8px 12px;font-size:12px;" title="Mark Attendance">
+              <i class="fas fa-calendar-check"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+
+      <!-- Add stream placeholder -->
+      <div style="border:2px dashed var(--border);background:transparent;border-radius:var(--radius);
+        display:flex;align-items:center;justify-content:center;min-height:180px;cursor:pointer;
+        transition:var(--transition);"
+           onclick="prefillAddStream('{{ level_group.grouper.pk }}','{{ level_group.grouper.name }}')"
+           onmouseenter="this.style.borderColor='var(--primary)';this.style.background='rgba(30,58,138,0.03)'"
+           onmouseleave="this.style.borderColor='var(--border)';this.style.background='transparent'">
+        <div style="text-align:center;">
+          <i class="fas fa-plus-circle" style="font-size:28px;color:var(--text-muted);margin-bottom:8px;display:block;"></i>
+          <span style="font-size:13px;color:var(--text-muted);font-weight:500;">Add {{ level_group.grouper.name }} Stream</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+{% else %}
+<!-- Empty state -->
+<div class="chart-card" style="text-align:center;padding:80px 40px;">
+  <i class="fas fa-school" style="font-size:64px;color:var(--text-muted);margin-bottom:20px;display:block;opacity:0.3;"></i>
+  <h3 style="font-size:20px;font-weight:700;margin-bottom:8px;">No streams configured yet</h3>
+  <p style="color:var(--text-muted);max-width:380px;margin:0 auto 24px;">
+    Set up class levels and streams to begin managing students and timetables.
+  </p>
+  <button class="btn-primary" onclick="document.getElementById('addStreamModal').style.display='flex'">
+    <i class="fas fa-plus"></i> Create First Stream
+  </button>
+</div>
+{% endif %}
+
+<!-- ADD STREAM MODAL -->
+<div id="addStreamModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:500;
+  align-items:center;justify-content:center;padding:20px;" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:var(--bg-card);border-radius:20px;padding:32px;width:100%;max-width:480px;box-shadow:var(--shadow-md);">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+      <div>
+        <h3 style="font-size:18px;font-weight:700;">Add New Stream</h3>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:2px;" id="modalStreamHint">Creates a new class stream</p>
+      </div>
+      <button onclick="document.getElementById('addStreamModal').style.display='none'"
+              style="background:none;border:none;cursor:pointer;font-size:22px;color:var(--text-muted);">&times;</button>
+    </div>
+    <form method="post" action="{% url 'academics:streams_list' %}" class="ajax-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_stream">
+      <div class="form-group">
+        <label>Class Level *</label>
+        <select name="class_level" id="modalClassLevel" class="form-select" required>
+          <option value="">— Select Level —</option>
+          {% if current_school.is_primary %}
+            <optgroup label="Primary">
+              {% for n in "1234567" %}
+              <option value="P{{ n }}">P{{ n }}</option>
+              {% endfor %}
+            </optgroup>
+          {% endif %}
+          {% if current_school.is_secondary %}
+            <optgroup label="Secondary">
+              {% for n in "123456" %}
+              <option value="S{{ n }}">S{{ n }}</option>
+              {% endfor %}
+            </optgroup>
+          {% endif %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Stream Name *</label>
+        <input type="text" name="name" id="modalStreamName" class="form-control" required
+               placeholder="e.g. East, West, Sciences, Arts, A, B">
+        <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">
+          This will display as e.g. &ldquo;S4 East&rdquo; or &ldquo;P3 A&rdquo;
+        </p>
+      </div>
+      <div class="form-group">
+        <label>Capacity (maximum students)</label>
+        <input type="number" name="capacity" class="form-control" value="45" min="10" max="100">
+      </div>
+      <div style="display:flex;gap:10px;margin-top:20px;">
+        <button type="submit" class="btn-primary" style="flex:1;justify-content:center;">
+          <i class="fas fa-plus"></i> Create Stream
+        </button>
+        <button type="button" class="btn-outline"
+                onclick="document.getElementById('addStreamModal').style.display='none'">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function prefillAddStream(levelPk, levelName) {
+  document.getElementById('modalStreamHint').textContent = 'Adding stream to ' + levelName;
+  const sel = document.getElementById('modalClassLevel');
+  for (let opt of sel.options) {
+    if (opt.text === levelName) { opt.selected = true; break; }
+  }
+  document.getElementById('addStreamModal').style.display = 'flex';
+  document.getElementById('modalStreamName').focus();
+}
+</script>
+{% endblock %}

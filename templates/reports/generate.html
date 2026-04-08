@@ -1,0 +1,45 @@
+{% extends "base/base.html" %}
+{% block title %}Generate Report{% endblock %}
+{% block page_title %}Generate Report Card{% endblock %}
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+  <div class="chart-card">
+    <div class="card-header"><div><div class="card-title">{{ student.full_name }}</div><div class="card-sub">{{ student.admission_number }} &middot; {{ student.current_class }}</div></div></div>
+    <form method="post" class="ajax-form">
+      {% csrf_token %}
+      <div class="form-group"><label>Term</label>
+        <select name="term" class="form-select" required>
+          <option value="">— Select Term —</option>
+          {% for t in terms %}<option value="{{ t.pk }}">{{ t }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group"><label>Exam</label>
+        <select name="exam" class="form-select" required>
+          <option value="">— Select Exam —</option>
+          {% for e in exams %}<option value="{{ e.pk }}">{{ e.name }} ({{ e.get_exam_type_display }})</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group"><label>Class Teacher's Remarks</label>
+        <textarea name="class_teacher_remarks" class="form-control" rows="3" placeholder="e.g. Sarah shows excellent dedication and commitment..."></textarea>
+      </div>
+      <div class="form-group"><label>Headteacher's Remarks</label>
+        <textarea name="headteacher_remarks" class="form-control" rows="2" placeholder="e.g. Approved. Keep up the good work..."></textarea>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:8px;">
+        <button type="submit" class="btn-primary"><i class="fas fa-file-pdf"></i> Generate PDF Report Card</button>
+        <a href="{% url 'academics:student_detail' student.pk %}" class="btn-outline"><i class="fas fa-arrow-left"></i> Back</a>
+      </div>
+    </form>
+  </div>
+  <div class="chart-card">
+    <div class="card-title" style="margin-bottom:12px;">Security Features</div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      {% for label,icon,color in forloop|default:'' %}{% endfor %}
+      <div style="display:flex;align-items:center;gap:10px;padding:12px;background:rgba(22,163,74,0.07);border:1px solid rgba(22,163,74,0.2);border-radius:10px;"><i class="fas fa-qrcode" style="color:var(--green);font-size:16px;"></i><div><strong style="font-size:13px;">QR Code Verification</strong><p style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">Scannable QR for online authenticity check</p></div></div>
+      <div style="display:flex;align-items:center;gap:10px;padding:12px;background:rgba(30,58,138,0.07);border:1px solid rgba(30,58,138,0.2);border-radius:10px;"><i class="fas fa-fingerprint" style="color:var(--primary);font-size:16px;"></i><div><strong style="font-size:13px;">Unique Report ID</strong><p style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">Stored in database for verification</p></div></div>
+      <div style="display:flex;align-items:center;gap:10px;padding:12px;background:rgba(245,158,11,0.07);border:1px solid rgba(245,158,11,0.2);border-radius:10px;"><i class="fas fa-stamp" style="color:var(--gold);font-size:16px;"></i><div><strong style="font-size:13px;">Official Watermark</strong><p style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">"OFFICIAL DOCUMENT" background watermark</p></div></div>
+      <div style="display:flex;align-items:center;gap:10px;padding:12px;background:rgba(30,58,138,0.07);border:1px solid rgba(30,58,138,0.2);border-radius:10px;"><i class="fas fa-signature" style="color:var(--primary);font-size:16px;"></i><div><strong style="font-size:13px;">Signature Fields</strong><p style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">Class teacher, deputy & headteacher</p></div></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

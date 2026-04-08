@@ -1,0 +1,27 @@
+{% extends "base/base.html" %}
+{% block title %}Record Payment{% endblock %}
+{% block page_title %}Record Payment{% endblock %}
+{% block content %}
+<div style="max-width:640px;">
+  <div class="chart-card">
+    <div class="card-header"><div><div class="card-title">New Fee Payment</div><div class="card-sub">Record a student fee payment (UGX)</div></div></div>
+    <form method="post" class="ajax-form">
+      {% csrf_token %}
+      <div class="form-row">
+        <div class="form-group"><label>Student</label>{{ form.student }}</div>
+        <div class="form-group"><label>Amount (UGX)</label>{{ form.amount }}</div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Payment Method</label>{{ form.payment_method }}</div>
+        <div class="form-group"><label>Payment Date</label>{{ form.payment_date }}</div>
+      </div>
+      <div class="form-group"><label>Reference / Transaction Number</label>{{ form.reference_number }}</div>
+      <div class="form-group"><label>Notes</label>{{ form.notes }}</div>
+      <div style="display:flex;gap:10px;margin-top:8px;">
+        <button type="submit" class="btn-primary"><i class="fas fa-save"></i> Record Payment</button>
+        <a href="{% url 'finance:dashboard' %}" class="btn-outline"><i class="fas fa-arrow-left"></i> Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

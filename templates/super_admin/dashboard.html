@@ -1,0 +1,38 @@
+{% extends "base/base.html" %}
+{% block title %}Super Admin{% endblock %}
+{% block page_title %}Super Admin Dashboard{% endblock %}
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card blue fade-in"><div class="stat-header"><div class="stat-icon blue"><i class="fas fa-school"></i></div></div><div class="stat-value">{{ total_schools }}</div><div class="stat-label">Total Schools</div></div>
+  <div class="stat-card green fade-in"><div class="stat-header"><div class="stat-icon green"><i class="fas fa-check-circle"></i></div></div><div class="stat-value">{{ active_schools }}</div><div class="stat-label">Active Schools</div></div>
+  <div class="stat-card gold fade-in"><div class="stat-header"><div class="stat-icon gold"><i class="fas fa-users"></i></div></div><div class="stat-value">—</div><div class="stat-label">Total Students</div></div>
+  <div class="stat-card red fade-in"><div class="stat-header"><div class="stat-icon red"><i class="fas fa-exclamation-triangle"></i></div></div><div class="stat-value">—</div><div class="stat-label">Issues</div></div>
+</div>
+<div class="page-header" style="margin-top:8px;">
+  <div><h2>Schools</h2><p>Manage all registered schools</p></div>
+  <a href="{% url 'schools:create_school' %}" class="btn-primary"><i class="fas fa-plus"></i> Add School</a>
+</div>
+<div class="chart-card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>School</th><th>Type</th><th>District</th><th>Students</th><th>Teachers</th><th>Plan</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for school in schools %}
+        <tr>
+          <td><div style="display:flex;align-items:center;gap:10px;">{% if school.logo %}<img src="{{ school.logo.url }}" style="width:32px;height:32px;border-radius:8px;object-fit:cover;">{% else %}<div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--primary),#7c3aed);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:11px;">{{ school.short_name|default:school.name|slice:":2"|upper }}</div>{% endif %}<div><strong>{{ school.name }}</strong><br><span style="font-size:11px;color:var(--text-muted);">{{ school.registration_number }}</span></div></div></td>
+          <td><span class="badge badge-primary">{{ school.get_school_type_display }}</span></td>
+          <td>{{ school.district }}</td>
+          <td>{{ school.student_count }}</td>
+          <td>{{ school.teacher_count }}</td>
+          <td><span class="badge {% if school.subscription_plan == 'enterprise' %}badge-success{% elif school.subscription_plan == 'premium' %}badge-primary{% else %}badge-warning{% endif %}">{{ school.subscription_plan|title }}</span></td>
+          <td>{% if school.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-danger">Inactive</span>{% endif %}</td>
+          <td><a href="{% url 'schools:switch_school' school.pk %}" class="btn-primary" style="padding:5px 12px;font-size:12px;"><i class="fas fa-sign-in-alt"></i> Access</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">No schools registered yet. <a href="{% url 'schools:create_school' %}">Add your first school →</a></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

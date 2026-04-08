@@ -1,0 +1,212 @@
+{% extends "base/base.html" %}
+{% block title %}Bulk Generate Reports{% endblock %}
+{% block page_title %}Bulk Report Card Generation{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Bulk Report Card Generation</h2>
+    <p>Generate PDF report cards for an entire class at once</p>
+  </div>
+  <a href="{% url 'reports:list' %}" class="btn-outline">
+    <i class="fas fa-arrow-left"></i> Back to Reports
+  </a>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+
+  <!-- GENERATION FORM -->
+  <div>
+    <div class="chart-card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--border);">
+        <div style="width:42px;height:42px;background:linear-gradient(135deg,var(--primary),var(--primary-light));border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;">
+          <i class="fas fa-layer-group"></i>
+        </div>
+        <div>
+          <h3 style="font-size:15px;font-weight:700;">Configure Bulk Generation</h3>
+          <p style="font-size:12px;color:var(--text-muted);">All settings apply to every student in the selected stream</p>
+        </div>
+      </div>
+
+      <form method="post" id="bulkForm" class="ajax-form">
+        {% csrf_token %}
+
+        <div class="form-group">
+          <label>Class / Stream *</label>
+          <select name="stream" id="streamSelect" class="form-select" required onchange="updatePreview()">
+            <option value="">— Select Stream —</option>
+            {% for stream in streams %}
+            <option value="{{ stream.pk }}" data-count="{{ stream.student_count }}">
+              {{ stream.full_name }} ({{ stream.student_count }} student{{ stream.student_count|pluralize }})
+            </option>
+            {% endfor %}
+          </select>
+          <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">Report cards will be generated for all active students in this stream</p>
+        </div>
+
+        <div class="form-group">
+          <label>Academic Term *</label>
+          <select name="term" class="form-select" required>
+            <option value="">— Select Term —</option>
+            {% for term in terms %}
+            <option value="{{ term.pk }}">{{ term }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Exam *</label>
+          <select name="exam" class="form-select" required>
+            <option value="">— Select Exam —</option>
+            {% for exam in exams %}
+            <option value="{{ exam.pk }}">{{ exam.name }} ({{ exam.get_exam_type_display }}) &mdash; {{ exam.term }}</option>
+            {% endfor %}
+          </select>
+          <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">Results from this exam will be printed on the report cards</p>
+        </div>
+
+        <!-- Student count preview -->
+        <div id="previewBox" style="display:none;padding:14px;background:rgba(30,58,138,0.06);border:1px solid rgba(30,58,138,0.2);border-radius:10px;margin-bottom:16px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <i class="fas fa-info-circle" style="color:var(--primary);font-size:16px;flex-shrink:0;"></i>
+            <div>
+              <strong style="font-size:13px;" id="previewText">Ready to generate</strong>
+              <p style="font-size:12px;color:var(--text-muted);margin-top:2px;">PDFs will be saved to the server and available for download</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Security features toggle -->
+        <div style="margin-bottom:20px;">
+          <p style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px;">Security Features (all enabled)</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(22,163,74,0.06);border:1px solid rgba(22,163,74,0.15);border-radius:8px;">
+              <i class="fas fa-qrcode" style="color:var(--green);font-size:14px;"></i>
+              <span style="font-size:12px;font-weight:500;">QR Code</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(30,58,138,0.06);border:1px solid rgba(30,58,138,0.15);border-radius:8px;">
+              <i class="fas fa-fingerprint" style="color:var(--primary);font-size:14px;"></i>
+              <span style="font-size:12px;font-weight:500;">Unique Report ID</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.15);border-radius:8px;">
+              <i class="fas fa-stamp" style="color:var(--gold);font-size:14px;"></i>
+              <span style="font-size:12px;font-weight:500;">Watermark</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(22,163,74,0.06);border:1px solid rgba(22,163,74,0.15);border-radius:8px;">
+              <i class="fas fa-signature" style="color:var(--green);font-size:14px;"></i>
+              <span style="font-size:12px;font-weight:500;">Signature Fields</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary" style="width:100%;justify-content:center;padding:13px;font-size:14px;" id="generateBtn" onclick="confirmGenerate(event)">
+          <i class="fas fa-file-pdf"></i> Generate Report Cards
+        </button>
+        <p style="font-size:11.5px;color:var(--text-muted);text-align:center;margin-top:8px;">
+          <i class="fas fa-clock" style="margin-right:4px;"></i>Large classes may take a few minutes. Do not close the browser.
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <!-- INFO PANEL -->
+  <div style="display:flex;flex-direction:column;gap:16px;">
+
+    <!-- Stream summary cards -->
+    <div class="chart-card">
+      <div class="card-title" style="margin-bottom:14px;">Available Streams</div>
+      <div style="display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto;">
+        {% for stream in streams %}
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--hover);border-radius:10px;cursor:pointer;"
+             onclick="document.getElementById('streamSelect').value='{{ stream.pk }}';updatePreview()">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--primary),var(--primary-light));display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0;">
+              {{ stream.class_level.name }}
+            </div>
+            <div>
+              <strong style="font-size:13px;">{{ stream.full_name }}</strong>
+              <br><span style="font-size:11px;color:var(--text-muted);">{{ stream.student_count }} student{{ stream.student_count|pluralize }}</span>
+            </div>
+          </div>
+          <i class="fas fa-chevron-right" style="color:var(--text-muted);font-size:12px;"></i>
+        </div>
+        {% empty %}
+        <p style="color:var(--text-muted);font-size:13px;">No streams configured.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- How it works -->
+    <div class="chart-card">
+      <div class="card-title" style="margin-bottom:14px;">How Bulk Generation Works</div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        {% for step_num, icon, color, title, desc in steps %}{% endfor %}
+        <div style="display:flex;gap:12px;align-items:flex-start;">
+          <div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--primary-light));display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0;">1</div>
+          <div><strong style="font-size:13px;">Select stream, term &amp; exam</strong><p style="font-size:12px;color:var(--text-muted);margin-top:2px;">Choose which class, academic period and examination to use</p></div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start;">
+          <div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--gold),#f97316);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0;">2</div>
+          <div><strong style="font-size:13px;">PDFs generated for all students</strong><p style="font-size:12px;color:var(--text-muted);margin-top:2px;">System creates a PDF report card for every active student in the class</p></div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start;">
+          <div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--green-light));display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0;">3</div>
+          <div><strong style="font-size:13px;">Download individually or in bulk</strong><p style="font-size:12px;color:var(--text-muted);margin-top:2px;">Access all generated reports from the Reports List page</p></div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start;">
+          <div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#9333ea);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0;">4</div>
+          <div><strong style="font-size:13px;">Verify online via QR code</strong><p style="font-size:12px;color:var(--text-muted);margin-top:2px;">Each report has a unique ID and QR code for authenticity verification</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Warning box -->
+    <div style="padding:14px 16px;background:rgba(245,158,11,0.07);border:1px solid rgba(245,158,11,0.2);border-radius:12px;">
+      <div style="display:flex;gap:10px;align-items:flex-start;">
+        <i class="fas fa-exclamation-triangle" style="color:var(--gold);font-size:16px;margin-top:1px;flex-shrink:0;"></i>
+        <div>
+          <strong style="font-size:13px;">Important Notes</strong>
+          <ul style="font-size:12px;color:var(--text-muted);margin-top:6px;padding-left:14px;line-height:1.8;">
+            <li>Ensure all student results are entered before generating</li>
+            <li>Existing report cards for the same term will be overwritten</li>
+            <li>The process may take 1–2 minutes for large classes</li>
+            <li>Do not close or refresh the browser during generation</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updatePreview() {
+  const sel = document.getElementById('streamSelect');
+  const box = document.getElementById('previewBox');
+  const text = document.getElementById('previewText');
+  if (sel.value) {
+    const opt = sel.options[sel.selectedIndex];
+    const count = opt.getAttribute('data-count') || '?';
+    text.textContent = `Will generate ${count} report card${count != '1' ? 's' : ''} for ${opt.text.split(' (')[0]}`;
+    box.style.display = 'block';
+  } else {
+    box.style.display = 'none';
+  }
+}
+
+function confirmGenerate(e) {
+  const sel = document.getElementById('streamSelect');
+  if (!sel.value) { e.preventDefault(); return; }
+  const opt = sel.options[sel.selectedIndex];
+  const count = opt.getAttribute('data-count') || 'all';
+  if (!confirm(`Generate report cards for ${count} student(s) in ${opt.text.split(' (')[0]}?\n\nThis may take a few minutes.`)) {
+    e.preventDefault();
+    return;
+  }
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating PDFs... Please wait';
+}
+</script>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base/base.html" %}
+{% block title %}Announcements{% endblock %}
+{% block page_title %}Announcements{% endblock %}
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 1.5fr;gap:20px;">
+  <div class="chart-card">
+    <div class="card-title" style="margin-bottom:14px;">Post Announcement</div>
+    <form method="post" class="ajax-form">{% csrf_token %}
+      <div class="form-group"><label>Title</label>{{ form.title }}</div>
+      <div class="form-group"><label>Content</label>{{ form.content }}</div>
+      <div class="form-row"><div class="form-group"><label>Target Audience</label>{{ form.target_audience }}</div><div class="form-group"><label>Expires At</label>{{ form.expires_at }}</div></div>
+      <div class="form-group" style="display:flex;align-items:center;gap:8px;">{{ form.is_pinned }} <label style="font-size:13px;">Pin this announcement</label></div>
+      <button type="submit" class="btn-primary"><i class="fas fa-bullhorn"></i> Post</button>
+    </form>
+  </div>
+  <div class="chart-card">
+    <div class="card-title" style="margin-bottom:14px;">All Announcements</div>
+    {% for ann in announcements %}
+    <div style="padding:12px 0;border-bottom:1px solid var(--border);">
+      <div style="display:flex;align-items:flex-start;gap:8px;">
+        {% if ann.is_pinned %}<i class="fas fa-thumbtack" style="color:var(--gold);margin-top:3px;font-size:12px;flex-shrink:0;"></i>{% endif %}
+        <div style="flex:1;">
+          <strong style="font-size:13px;">{{ ann.title }}</strong>
+          <span class="badge badge-primary" style="margin-left:6px;">{{ ann.get_target_audience_display }}</span>
+          <p style="font-size:12px;color:var(--text-muted);margin-top:4px;">{{ ann.content|truncatechars:120 }}</p>
+          <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">{{ ann.created_at|timesince }} ago by {{ ann.created_by.get_full_name }}</p>
+        </div>
+      </div>
+    </div>
+    {% empty %}<p style="color:var(--text-muted);font-size:13px;">No announcements yet.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

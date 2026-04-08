@@ -1,0 +1,139 @@
+{% extends "base/base.html" %}
+{% block title %}Health{% endblock %}
+{% block page_title %}Health Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h2>Health Management</h2><p>Student medical records and sick bay</p></div>
+  <div style="display:flex;gap:10px;">
+    <a href="{% url 'health:records_list' %}" class="btn-outline"><i class="fas fa-folder-open"></i> All Records</a>
+    <a href="{% url 'health:sick_bay_log' %}" class="btn-primary"><i class="fas fa-plus"></i> Log Sick Bay Visit</a>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px;">
+  <div class="stat-card blue fade-in">
+    <div class="stat-header"><div class="stat-icon blue"><i class="fas fa-users"></i></div></div>
+    <div class="stat-value">{{ total_students }}</div>
+    <div class="stat-label">Total Students</div>
+    <div class="stat-sub">Records filed: <strong>{{ records_count }}</strong></div>
+  </div>
+  <div class="stat-card green fade-in">
+    <div class="stat-header"><div class="stat-icon green"><i class="fas fa-file-medical"></i></div></div>
+    <div class="stat-value">{{ records_count }}</div>
+    <div class="stat-label">Health Records</div>
+    <div class="stat-sub">Missing: <strong>{{ missing_records }}</strong></div>
+  </div>
+  <div class="stat-card gold fade-in">
+    <div class="stat-header"><div class="stat-icon gold"><i class="fas fa-hospital"></i></div></div>
+    <div class="stat-value">{{ sick_today }}</div>
+    <div class="stat-label">Sick Bay Visits Today</div>
+    <div class="stat-sub">Date: <strong>{{ today|date:"d M Y" }}</strong></div>
+  </div>
+  <div class="stat-card red fade-in">
+    <div class="stat-header"><div class="stat-icon red"><i class="fas fa-ambulance"></i></div></div>
+    <div class="stat-value">{{ referred_today }}</div>
+    <div class="stat-label">Referred to Hospital</div>
+    <div class="stat-sub">Sent home: <strong>{{ sent_home_today }}</strong></div>
+  </div>
+</div>
+
+{% if missing_records > 0 %}
+<div style="padding:14px 18px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:12px;margin-bottom:18px;display:flex;align-items:center;gap:12px;">
+  <i class="fas fa-exclamation-triangle" style="color:var(--gold);font-size:20px;flex-shrink:0;"></i>
+  <div>
+    <strong style="font-size:13.5px;">{{ missing_records }} students are missing health records</strong>
+    <p style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">Ensure all students have up-to-date medical information on file.</p>
+  </div>
+  <a href="{% url 'health:records_list' %}" class="btn-gold" style="margin-left:auto;padding:7px 16px;font-size:12.5px;white-space:nowrap;">
+    <i class="fas fa-arrow-right"></i> View Missing
+  </a>
+</div>
+{% endif %}
+
+<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:16px;">
+
+  <!-- RECENT SICK BAY VISITS -->
+  <div class="chart-card">
+    <div class="card-header">
+      <div><div class="card-title">Recent Sick Bay Visits</div><div class="card-sub">Latest entries</div></div>
+      <a href="{% url 'health:sick_bay_log' %}" class="chip">View All</a>
+    </div>
+    {% for visit in recent_visits %}
+    <div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:12px;">
+      <div style="width:38px;height:38px;border-radius:10px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:16px;
+        background:{% if visit.outcome == 'referred' %}rgba(220,38,38,0.1){% elif visit.outcome == 'sent_home' %}rgba(245,158,11,0.1){% else %}rgba(22,163,74,0.1){% endif %};">
+        {% if visit.outcome == 'referred' %}<i class="fas fa-ambulance" style="color:var(--red);"></i>
+        {% elif visit.outcome == 'sent_home' %}<i class="fas fa-home" style="color:var(--gold);"></i>
+        {% else %}<i class="fas fa-heart" style="color:var(--green);"></i>{% endif %}
+      </div>
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <strong style="font-size:13px;">{{ visit.student.full_name }}</strong>
+          <span class="badge {% if visit.outcome == 'referred' %}badge-danger{% elif visit.outcome == 'sent_home' %}badge-warning{% else %}badge-success{% endif %}" style="font-size:9px;white-space:nowrap;">
+            {{ visit.get_outcome_display }}
+          </span>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ visit.complaint }}</p>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:3px;">
+          <span style="font-size:10.5px;color:var(--text-muted);">{{ visit.visit_date|timesince }} ago</span>
+          {% if visit.temperature %}<span style="font-size:10.5px;color:var(--text-muted);"><i class="fas fa-thermometer-half"></i> {{ visit.temperature }}&deg;C</span>{% endif %}
+          {% if visit.follow_up_required %}<span class="badge badge-warning" style="font-size:9px;">Follow up</span>{% endif %}
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div style="text-align:center;padding:30px;color:var(--text-muted);">
+      <i class="fas fa-hospital" style="font-size:32px;display:block;margin-bottom:8px;opacity:0.3;"></i>
+      <p style="font-size:13px;">No sick bay visits recorded yet today.</p>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- FOLLOW-UPS + QUICK ACTIONS -->
+  <div style="display:flex;flex-direction:column;gap:16px;">
+
+    {% if follow_ups %}
+    <div class="chart-card">
+      <div class="card-header"><div><div class="card-title">Follow-ups Required</div><div class="card-sub">Students needing check-up</div></div></div>
+      {% for visit in follow_ups %}
+      <div style="padding:10px;background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.15);border-radius:10px;margin-bottom:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <strong style="font-size:13px;">{{ visit.student.full_name }}</strong>
+            <p style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">{{ visit.complaint|truncatechars:50 }}</p>
+            <p style="font-size:11px;color:var(--text-muted);margin-top:2px;">{{ visit.visit_date|date:"d M Y" }} &middot; {{ visit.get_outcome_display }}</p>
+          </div>
+          <a href="{% url 'health:student_record' visit.student.pk %}" class="btn-outline" style="padding:5px 10px;font-size:11px;white-space:nowrap;">View Record</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- QUICK ACTIONS -->
+    <div class="chart-card">
+      <div class="card-title" style="margin-bottom:14px;">Quick Actions</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <a href="{% url 'health:sick_bay_log' %}" style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(220,38,38,0.06);border:1px solid rgba(220,38,38,0.15);border-radius:10px;text-decoration:none;color:var(--text);">
+          <i class="fas fa-hospital" style="color:var(--red);font-size:18px;width:22px;text-align:center;"></i>
+          <div><strong style="font-size:13px;">Log Sick Bay Visit</strong><p style="font-size:11.5px;color:var(--text-muted);">Record a student sick bay entry</p></div>
+          <i class="fas fa-arrow-right" style="margin-left:auto;color:var(--text-muted);font-size:12px;"></i>
+        </a>
+        <a href="{% url 'health:records_list' %}" style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(30,58,138,0.06);border:1px solid rgba(30,58,138,0.15);border-radius:10px;text-decoration:none;color:var(--text);">
+          <i class="fas fa-file-medical" style="color:var(--primary);font-size:18px;width:22px;text-align:center;"></i>
+          <div><strong style="font-size:13px;">View Health Records</strong><p style="font-size:11.5px;color:var(--text-muted);">{{ records_count }} of {{ total_students }} students</p></div>
+          <i class="fas fa-arrow-right" style="margin-left:auto;color:var(--text-muted);font-size:12px;"></i>
+        </a>
+        <a href="{% url 'health:records_list' %}?missing=1" style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.15);border-radius:10px;text-decoration:none;color:var(--text);">
+          <i class="fas fa-user-times" style="color:var(--gold);font-size:18px;width:22px;text-align:center;"></i>
+          <div><strong style="font-size:13px;">Missing Records</strong><p style="font-size:11.5px;color:var(--text-muted);">{{ missing_records }} student{{ missing_records|pluralize }} need updating</p></div>
+          <i class="fas fa-arrow-right" style="margin-left:auto;color:var(--text-muted);font-size:12px;"></i>
+        </a>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

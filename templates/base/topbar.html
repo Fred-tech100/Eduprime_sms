@@ -1,0 +1,36 @@
+<header class="topbar">
+  <button class="sidebar-toggle btn-icon d-md-none" onclick="document.getElementById('sidebar').classList.toggle('open')">
+    <i class="fas fa-bars"></i>
+  </button>
+  <div class="topbar-title">
+    <h1>{% block page_title %}{% endblock %}</h1>
+    <p>
+      {% if current_school %}{{ current_school.current_academic_year }} &middot; Term {{ current_school.current_term }}{% endif %}
+      &middot; <span class="pill live"><span class="pill-dot"></span>Live</span>
+    </p>
+  </div>
+  <div class="topbar-actions">
+    <div class="search-box">
+      <i class="fas fa-search"></i>
+      <input type="text" placeholder="Search students, staff..." id="globalSearch">
+    </div>
+    <button class="btn-icon" title="Notifications" id="notifBtn">
+      <i class="fas fa-bell"></i>
+      <span class="notif-dot"></span>
+    </button>
+    <button class="btn-icon" title="Toggle Theme" onclick="toggleTheme()" id="themeBtn">
+      <i class="fas fa-moon" id="themeIcon"></i>
+    </button>
+    <div class="user-menu">
+      <div class="user-avatar-sm" onclick="document.getElementById('userDropdown').classList.toggle('open')">
+        {{ request.user.first_name|slice:":1" }}{{ request.user.last_name|slice:":1" }}
+      </div>
+      <div class="user-dropdown" id="userDropdown">
+        <a href="{% url 'accounts:profile' %}"><i class="fas fa-user"></i> Profile</a>
+        <a href="{% url 'accounts:change_password' %}"><i class="fas fa-lock"></i> Change Password</a>
+        <hr>
+        <a href="{% url 'accounts:logout' %}"><i class="fas fa-sign-out-alt"></i> Logout</a>
+      </div>
+    </div>
+  </div>
+</header>

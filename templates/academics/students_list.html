@@ -1,0 +1,48 @@
+{% extends "base/base.html" %}
+{% block title %}Students{% endblock %}
+{% block page_title %}Students{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h2>Students <span class="badge badge-primary">{{ total }}</span></h2><p>Manage enrolled students</p></div>
+  <a href="{% url 'academics:add_student' %}" class="btn-primary"><i class="fas fa-plus"></i> Enrol Student</a>
+</div>
+<div class="chart-card">
+  <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
+    <form method="get" style="display:flex;gap:10px;flex:1;min-width:200px;">
+      <div class="search-box" style="flex:1;"><i class="fas fa-search"></i><input type="text" name="q" value="{{ search }}" placeholder="Search by name or admission no..."></div>
+      <select name="stream" class="form-select" style="width:180px;" onchange="this.form.submit()">
+        <option value="">All Classes</option>
+        {% for s in streams %}<option value="{{ s.pk }}" {% if stream_filter == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.full_name }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn-primary"><i class="fas fa-filter"></i></button>
+    </form>
+    <a href="{% url 'reports:bulk_generate' %}" class="btn-outline"><i class="fas fa-file-pdf"></i> Bulk Reports</a>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Student</th><th>Admission No.</th><th>Class</th><th>Gender</th><th>Parent</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td><div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#7c3aed);display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;font-weight:700;flex-shrink:0;">{{ s.user.first_name|slice:":1" }}{{ s.user.last_name|slice:":1" }}</div>
+            <div><strong>{{ s.full_name }}</strong><br><span style="font-size:11px;color:var(--text-muted);">{{ s.user.email }}</span></div>
+          </div></td>
+          <td><span class="badge badge-primary">{{ s.admission_number }}</span></td>
+          <td>{{ s.current_class }}</td>
+          <td>{{ s.get_gender_display }}</td>
+          <td><span style="font-size:12px;">{{ s.parent_name }}<br><a href="tel:{{ s.parent_phone }}" style="color:var(--green);text-decoration:none;">{{ s.parent_phone }}</a></span></td>
+          <td style="white-space:nowrap;">
+            <a href="{% url 'academics:student_detail' s.pk %}" class="btn-outline" style="padding:5px 10px;font-size:12px;"><i class="fas fa-eye"></i></a>
+            <a href="{% url 'finance:student_account' s.pk %}" class="btn-gold" style="padding:5px 10px;font-size:12px;"><i class="fas fa-wallet"></i></a>
+            <a href="{% url 'reports:generate' s.pk %}" class="btn-primary" style="padding:5px 10px;font-size:12px;"><i class="fas fa-file-pdf"></i></a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-muted);"><i class="fas fa-users" style="font-size:32px;margin-bottom:8px;display:block;"></i>No students found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

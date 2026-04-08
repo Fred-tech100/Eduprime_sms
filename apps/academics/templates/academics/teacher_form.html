@@ -1,0 +1,102 @@
+{% extends "base/base.html" %}
+{% block title %}{% if teacher %}Edit Teacher{% else %}Add Teacher{% endif %}{% endblock %}
+{% block page_title %}{% if teacher %}Edit Teacher{% else %}Add Teacher{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>{% if teacher %}Edit: {{ teacher.full_name }}{% else %}Add New Teacher{% endif %}</h2>
+    <p>{% if teacher %}Update teacher record{% else %}Register a new teacher — a login account will be created{% endif %}</p>
+  </div>
+  <a href="{% url 'academics:teachers_list' %}" class="btn-outline"><i class="fas fa-arrow-left"></i> Back</a>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="ajax-form">
+  {% csrf_token %}
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;">
+    <div style="display:flex;flex-direction:column;gap:16px;">
+
+      <!-- Account Details -->
+      <div class="chart-card">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border);">
+          <div style="width:34px;height:34px;background:linear-gradient(135deg,var(--primary),var(--primary-light));border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;"><i class="fas fa-user-tie"></i></div>
+          <div><h3 style="font-size:14px;font-weight:700;">Personal Details</h3><p style="font-size:11.5px;color:var(--text-muted);">Basic information &amp; login credentials</p></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>First Name *</label><input type="text" name="first_name" class="form-control" value="{{ form.first_name.value|default:'' }}" required placeholder="e.g. John"></div>
+          <div class="form-group"><label>Last Name *</label><input type="text" name="last_name" class="form-control" value="{{ form.last_name.value|default:'' }}" required placeholder="e.g. Ssemakula"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Email Address *</label><input type="email" name="email" class="form-control" value="{{ form.email.value|default:'' }}" required placeholder="teacher@school.ac.ug"></div>
+          <div class="form-group"><label>Phone Number</label><input type="text" name="phone" class="form-control" value="{{ form.phone.value|default:'' }}" placeholder="+256 700 000000"></div>
+        </div>
+        {% if not teacher %}
+        <div style="padding:12px;background:rgba(30,58,138,0.06);border:1px solid rgba(30,58,138,0.15);border-radius:10px;font-size:12.5px;color:var(--text-muted);">
+          <i class="fas fa-info-circle" style="color:var(--primary);margin-right:6px;"></i>
+          A login account will be created with the email above. Default password = Employee ID. Teacher must change it on first login.
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Professional Details -->
+      <div class="chart-card">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border);">
+          <div style="width:34px;height:34px;background:linear-gradient(135deg,var(--gold),#f97316);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;"><i class="fas fa-graduation-cap"></i></div>
+          <div><h3 style="font-size:14px;font-weight:700;">Professional Information</h3><p style="font-size:11.5px;color:var(--text-muted);">Employment and academic qualifications</p></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Employee ID *</label>{{ form.employee_id }}<p style="font-size:11px;color:var(--text-muted);margin-top:3px;">e.g. EMP-001</p></div>
+          <div class="form-group"><label>TSC Number</label>{{ form.tsc_number }}<p style="font-size:11px;color:var(--text-muted);margin-top:3px;">Teaching Service Commission number</p></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Qualification</label>{{ form.qualification }}<p style="font-size:11px;color:var(--text-muted);margin-top:3px;">e.g. BSc Mathematics (Makerere)</p></div>
+          <div class="form-group"><label>Specialization</label>{{ form.specialization }}<p style="font-size:11px;color:var(--text-muted);margin-top:3px;">e.g. Pure Mathematics &amp; Statistics</p></div>
+        </div>
+        <div class="form-group"><label>Date Joined *</label>{{ form.date_joined }}</div>
+      </div>
+
+      <!-- Subject & Class Allocation -->
+      <div class="chart-card">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border);">
+          <div style="width:34px;height:34px;background:linear-gradient(135deg,var(--green),var(--green-light));border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;"><i class="fas fa-book-open"></i></div>
+          <div><h3 style="font-size:14px;font-weight:700;">Subject &amp; Class Allocation</h3><p style="font-size:11.5px;color:var(--text-muted);">Hold Ctrl/Cmd to select multiple</p></div>
+        </div>
+        <div class="form-group"><label>Subjects Taught</label>{{ form.subjects }}</div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div class="chart-card">
+        <h3 style="font-size:13px;font-weight:700;margin-bottom:14px;">Role &amp; Permissions</h3>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(245,158,11,0.07);border:1px solid rgba(245,158,11,0.2);border-radius:10px;cursor:pointer;">
+            <input type="checkbox" name="is_headteacher" {% if teacher and teacher.is_headteacher %}checked{% endif %} style="width:16px;height:16px;accent-color:var(--gold);">
+            <div>
+              <span style="font-size:13px;font-weight:600;">Headteacher</span>
+              <p style="font-size:11px;color:var(--text-muted);margin-top:1px;">School leader — full admin access</p>
+            </div>
+          </label>
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(30,58,138,0.06);border:1px solid rgba(30,58,138,0.15);border-radius:10px;cursor:pointer;">
+            <input type="checkbox" name="is_deputy" {% if teacher and teacher.is_deputy %}checked{% endif %} style="width:16px;height:16px;accent-color:var(--primary);">
+            <div>
+              <span style="font-size:13px;font-weight:600;">Deputy Headteacher</span>
+              <p style="font-size:11px;color:var(--text-muted);margin-top:1px;">Second in command</p>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <button type="submit" class="btn-primary" style="width:100%;justify-content:center;padding:12px;margin-bottom:10px;">
+          <i class="fas fa-save"></i> {% if teacher %}Update Teacher{% else %}Add Teacher{% endif %}
+        </button>
+        <a href="{% url 'academics:teachers_list' %}" class="btn-outline" style="width:100%;justify-content:center;display:flex;">
+          <i class="fas fa-times"></i> Cancel
+        </a>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}

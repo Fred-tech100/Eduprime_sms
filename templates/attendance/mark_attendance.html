@@ -1,0 +1,60 @@
+{% extends "base/base.html" %}
+{% block title %}Mark Attendance{% endblock %}
+{% block page_title %}Mark Attendance{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h2>{{ stream.full_name }}</h2><p>Date: <strong>{{ att_date|date:"l, d F Y" }}</strong> &middot; {{ students|length }} students</p></div>
+  <a href="{% url 'attendance:dashboard' %}" class="btn-outline"><i class="fas fa-arrow-left"></i> Back</a>
+</div>
+<form method="post" class="ajax-form">
+  {% csrf_token %}
+  <div class="chart-card">
+    <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+      <button type="button" class="chip active" onclick="setAll('present')"><i class="fas fa-check"></i> Mark All Present</button>
+      <button type="button" class="chip" onclick="setAll('absent')"><i class="fas fa-times"></i> Mark All Absent</button>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>#</th><th>Student</th><th>Admission No.</th><th>Status</th><th>Reason (if absent)</th></tr></thead>
+        <tbody>
+          {% for student in students %}
+          <tr>
+            <td style="color:var(--text-muted);font-weight:600;">{{ forloop.counter }}</td>
+            <td><strong>{{ student.full_name }}</strong></td>
+            <td><span class="badge badge-primary">{{ student.admission_number }}</span></td>
+            <td>
+              <div style="display:flex;gap:8px;">
+                {% for val,label in status_choices %}{% endfor %}
+                <label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px;">
+                  <input type="radio" name="status_{{ student.pk }}" value="present" {% if existing|default_if_none:None %}{% with existing|default:None as ex %}{% if not ex or ex.status == 'present' %}checked{% endif %}{% endwith %}{% else %}checked{% endif %} class="status-radio" data-student="{{ student.pk }}"> Present
+                </label>
+                <label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px;">
+                  <input type="radio" name="status_{{ student.pk }}" value="absent" class="status-radio" data-student="{{ student.pk }}"> Absent
+                </label>
+                <label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px;">
+                  <input type="radio" name="status_{{ student.pk }}" value="late" class="status-radio" data-student="{{ student.pk }}"> Late
+                </label>
+              </div>
+            </td>
+            <td><input type="text" name="reason_{{ student.pk }}" class="form-control" style="padding:5px 10px;" placeholder="Optional reason..."></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted);">No students in this class.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:10px;">
+      <button type="submit" class="btn-primary"><i class="fas fa-save"></i> Save Attendance</button>
+      <a href="{% url 'attendance:dashboard' %}" class="btn-outline"><i class="fas fa-times"></i> Cancel</a>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}
+<script>
+function setAll(status) {
+  document.querySelectorAll('.status-radio[value="'+status+'"]').forEach(r=>r.checked=true);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,8 @@
+from django.apps import AppConfig
+
+class AccountsConfig(AppConfig):
+    name = 'apps.accounts'
+    verbose_name = 'Accounts & Users'
+
+    def ready(self):
+        import apps.accounts.signals
